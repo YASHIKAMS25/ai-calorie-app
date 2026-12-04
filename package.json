@@ -1,0 +1,16 @@
+{
+  "name": "plate-nutrition-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plate static app and small server-side USDA FoodData Central proxy",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

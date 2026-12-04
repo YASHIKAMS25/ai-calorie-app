@@ -1,0 +1,2130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A calmer way to understand your meals, with an interactive point-cloud portrait and AI nutrition estimates.">
+  <meta name="theme-color" content="#f6f7f2">
+  <title>Plate — mindful nutrition, made clear</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://d8j0ntlcm91z4.cloudfront.net">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <style>
+    @font-face {
+      font-family: "Geist";
+      src: url("https://fonts.gstatic.com/s/geist/v5/gyByhwUxId8gMEwcGFU.woff2") format("woff2");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("https://fonts.gstatic.com/s/geistmono/v6/or3nQ6H-1_WfwkMZI_qYFrcdmg.woff2") format("woff2");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Instrument Serif";
+      src: url("https://fonts.gstatic.com/s/instrumentserif/v5/jizBRFtNs2ka5fXjeivQ4LroWlx-6zUTjg.woff2") format("woff2");
+      font-weight: 400;
+      font-display: swap;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script src="https://js.puter.com/v2/"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f110d;
+      --surface: #171a14;
+      --surface-2: #1d211a;
+      --surface-3: #292d24;
+      --line: #d8dfc31c;
+      --text: #f0e5c8;
+      --muted: #c9d4b8;
+      --soft: #7f8a6a;
+      --green: #c9d4b8;
+      --green-ink: #15190f;
+      --orange: #cfb28a;
+      --blue: #7fa8a3;
+      --pink: #b7c4a4;
+      --shadow: 0 24px 80px rgba(0,0,0,.38);
+      --night: #0f110d;
+      --paper: #f0e5c8;
+      --dots: #c9d4b8;
+      --tech: #7fa8a3;
+      --muted-green: #7f8a6a;
+      --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+      --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f4f1e7;
+      --surface: #fbf9f2;
+      --surface-2: #ebe8db;
+      --surface-3: #dedacb;
+      --line: #4a50331c;
+      --text: #24261e;
+      --muted: #5b614f;
+      --soft: #7f8a6a;
+      --green: #58674d;
+      --green-ink: #f4f1e7;
+      --orange: #947a57;
+      --blue: #537c78;
+      --pink: #879274;
+      --shadow: 0 24px 80px rgba(37,44,31,.12);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 var(--font-sans);
+      transition: background .2s, color .2s;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .app-shell { display: none; min-height: 100vh; }
+    .app-shell.visible { display: block; }
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 4;
+      display: flex;
+      width: 242px;
+      flex-direction: column;
+      padding: 27px 18px 20px;
+      border-right: 1px solid var(--line);
+      background: var(--bg);
+    }
+    .brand { display:flex; align-items:center; gap:11px; padding: 0 10px; text-decoration:none; color:var(--text); }
+    .brand-mark {
+      width: 34px; height: 34px; display:grid; place-items:center;
+      border-radius: 12px; color:var(--green-ink); background:var(--green);
+    }
+    .brand-name { font: 800 20px/1 "Manrope", sans-serif; letter-spacing:-1px; }
+    .brand-tag { color:var(--soft); font-size:10px; margin-top:4px; letter-spacing:.08em; text-transform:uppercase; }
+    .nav-label { color:var(--soft); font-size:10px; letter-spacing:.14em; text-transform:uppercase; padding:0 12px; margin:43px 0 12px; font-weight:700; }
+    .nav-list { display:grid; gap:5px; }
+    .nav-link {
+      display:flex; align-items:center; gap:12px; height:43px; padding:0 12px;
+      text-decoration:none; color:var(--muted); border-radius:12px; font-weight:600;
+      transition: background .16s, color .16s;
+    }
+    .nav-link:hover, .nav-link.active { background:var(--surface-2); color:var(--text); }
+    .nav-link.active .nav-icon { color:var(--green); }
+    .nav-icon { width:18px; height:18px; display:grid; place-items:center; }
+    .sidebar-spacer { flex:1; }
+    .target-card { margin:18px 3px 20px; padding:16px; border:1px solid var(--line); background:var(--surface); border-radius:16px; }
+    .target-row { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:12px; }
+    .target-value { font:700 15px "Manrope",sans-serif; color:var(--text); margin-top:7px; }
+    .target-track { height:4px; margin-top:13px; border-radius:9px; background:var(--surface-3); overflow:hidden; }
+    .target-fill { width:0; height:100%; background:var(--green); border-radius:9px; transition:width .3s; }
+    .sidebar-bottom { display:flex; align-items:center; gap:10px; padding:12px 8px 0; border-top:1px solid var(--line); }
+    .avatar { display:grid; place-items:center; width:34px; height:34px; border-radius:50%; background:var(--surface-3); color:var(--green); font-weight:700; overflow:hidden; }
+    .avatar img { width:100%;height:100%;object-fit:cover; }
+    .user-name { font-size:12px; font-weight:700; max-width:110px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .user-label { font-size:10px; color:var(--soft); }
+    .icon-button { display:grid; place-items:center; width:36px; height:36px; border:1px solid var(--line); background:var(--surface); border-radius:11px; cursor:pointer; color:var(--muted); transition:.15s; }
+    .icon-button:hover { color:var(--text); border-color:var(--soft); }
+    .sidebar-bottom .icon-button { margin-left:auto; border:0; background:transparent; }
+    main { max-width:1500px; margin-left:242px; padding:0 42px 60px; }
+    .topbar { height:86px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); }
+    .breadcrumb { display:flex; align-items:center; gap:9px; color:var(--soft); font-size:12px; }
+    .breadcrumb strong { color:var(--text); font-weight:600; }
+    .top-actions { display:flex; align-items:center; gap:10px; }
+    .date-pill { display:flex; align-items:center; gap:8px; padding:8px 11px; border:1px solid var(--line); border-radius:10px; color:var(--muted); font-size:12px; }
+    .content { width:min(100%, 1120px); margin:0 auto; }
+    .page-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; padding:31px 0 25px; }
+    .eyebrow { color:var(--green); font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; margin-bottom:8px; }
+    h1,h2,h3,p { margin-top:0; }
+    h1 { margin-bottom:4px; font:700 clamp(25px,3vw,32px)/1.2 "Manrope",sans-serif; letter-spacing:-1.3px; }
+    .heading-sub { color:var(--muted); margin:0; font-size:13px; }
+    .primary-button { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:43px; padding:0 17px; border:0; border-radius:12px; background:var(--green); color:var(--green-ink); font-size:12px; font-weight:800; cursor:pointer; transition:transform .15s,filter .15s; }
+    .primary-button:hover { transform:translateY(-1px); filter:brightness(1.05); }
+    .primary-button:disabled { opacity:.55; cursor:wait; transform:none; }
+    .overview-grid { display:grid; grid-template-columns:1.04fr 1fr; gap:15px; }
+    .panel { border:1px solid var(--line); border-radius:18px; background:var(--surface); }
+    .calorie-panel { min-height:240px; padding:23px 26px; display:flex; align-items:center; justify-content:space-between; gap:10px; overflow:hidden; position:relative; }
+    .calorie-panel:after { content:""; position:absolute; width:240px;height:240px; right:-130px; top:-150px; border-radius:50%; background:rgba(196,240,107,.055); pointer-events:none; }
+    .section-kicker { color:var(--muted); font-size:12px; font-weight:600; }
+    .calorie-big { font:800 40px/1.15 "Manrope",sans-serif; letter-spacing:-2px; margin:11px 0 3px; }
+    .calorie-units { color:var(--soft); font-size:12px; }
+    .remaining { display:inline-flex; align-items:center; gap:6px; margin-top:18px; padding:7px 10px; border-radius:8px; background:var(--surface-2); color:var(--muted); font-size:11px; }
+    .remaining strong { color:var(--green); }
+    .ring-wrap { position:relative; width:150px; height:150px; flex:none; margin-right:4px; }
+    .ring-wrap svg { transform:rotate(-90deg); width:100%; height:100%; overflow:visible; }
+    .ring-track,.ring-progress { fill:none; stroke-width:9; }
+    .ring-track { stroke:var(--surface-3); }
+    .ring-progress { stroke:var(--green); stroke-linecap:round; stroke-dasharray:339.292; stroke-dashoffset:339.292; transition:stroke-dashoffset .6s ease; }
+    .ring-center { position:absolute; inset:0; display:grid; place-content:center; text-align:center; }
+    .ring-center strong { font:800 24px "Manrope",sans-serif; letter-spacing:-1px; }
+    .ring-center span { font-size:10px; color:var(--soft); margin-top:2px; }
+    .macros-panel { padding:21px 22px 18px; }
+    .panel-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .panel-heading h2 { font:700 14px "Manrope",sans-serif; margin:0; letter-spacing:-.2px; }
+    .subtle-label { color:var(--soft); font-size:10px; }
+    .macro-list { display:grid; gap:16px; margin-top:20px; }
+    .macro-row { display:grid; grid-template-columns:86px 1fr 54px; align-items:center; gap:12px; }
+    .macro-name { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:11px; }
+    .macro-dot { width:7px; height:7px; border-radius:3px; background:var(--macro); }
+    .macro-track { height:6px; border-radius:10px; background:var(--surface-3); overflow:hidden; }
+    .macro-fill { width:0; height:100%; border-radius:10px; background:var(--macro); transition:width .35s; }
+    .macro-count { text-align:right; color:var(--text); font-size:11px; font-weight:700; }
+    .macro-count span { color:var(--soft); font-weight:400; }
+    .health-panel { margin-top:15px; padding:20px 22px; }
+    .health-panel-heading { margin-bottom:12px; }
+    .health-insights { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; margin:0; padding:0; list-style:none; }
+    .health-insights li { padding:10px 12px; border:1px solid var(--line); border-radius:10px; color:var(--muted); background:var(--bg); font-size:11px; line-height:1.5; }
+    .weekly-summary { margin:12px 0 0; color:var(--soft); font-size:10px; }
+    .goal-edit-button { margin-left:8px; }
+    .goals-modal { width:min(470px,100%); }
+    .goal-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .goal-field { display:grid; gap:5px; color:var(--muted); font-size:10px; }
+    .goal-field input { width:100%; height:39px; padding:0 10px; border:1px solid var(--line); border-radius:9px; outline:0; color:var(--text); background:var(--bg); font:inherit; font-size:12px; }
+    .goal-field input:focus { border-color:var(--green); }
+    .goal-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:17px; }
+    .middle-grid { display:grid; grid-template-columns:minmax(0, 1.48fr) minmax(280px, .82fr); gap:15px; margin-top:17px; align-items:start; }
+    .meals-panel { min-height:362px; padding:22px; }
+    .meals-heading { margin-bottom:16px; }
+    .meals-heading h2 { font-size:16px; }
+    .meal-count { color:var(--soft); font-size:11px; }
+    .meal-list { display:grid; gap:9px; }
+    .meal-card { display:grid; grid-template-columns:64px minmax(0,1fr) auto; align-items:center; gap:13px; min-height:77px; padding:9px 11px; border:1px solid var(--line); border-radius:13px; background:var(--bg); }
+    .meal-image { width:64px; height:58px; object-fit:cover; border-radius:9px; background:var(--surface-3); }
+    .meal-image-placeholder { display:grid; place-items:center; color:var(--soft); }
+    .meal-name { font-weight:700; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .meal-meta { color:var(--soft); font-size:10px; margin-top:4px; }
+    .meal-macros { color:var(--muted); font-size:10px; margin-top:5px; }
+    .meal-recheck { margin:5px 0 0; padding:0; font-size:9px; }
+    .meal-calories { text-align:right; font:700 13px "Manrope",sans-serif; white-space:nowrap; }
+    .meal-calories span { display:block; font:400 9px "DM Sans",sans-serif; color:var(--soft); margin-top:2px; }
+    .empty-meals { min-height:257px; display:grid; place-content:center; justify-items:center; text-align:center; padding:28px 20px; }
+    .empty-icon { width:47px; height:47px; display:grid; place-items:center; margin-bottom:12px; border:1px solid var(--line); border-radius:15px; color:var(--green); background:var(--surface-2); }
+    .empty-meals strong { font:700 13px "Manrope",sans-serif; }
+    .empty-meals p { margin:6px 0 15px; color:var(--muted); font-size:11px; }
+    .text-button { border:0; background:transparent; color:var(--green); font-size:11px; font-weight:700; cursor:pointer; }
+    .coach-panel { min-height:362px; padding:19px; display:flex; flex-direction:column; }
+    .coach-title { display:flex; align-items:center; gap:10px; }
+    .coach-spark { width:32px; height:32px; display:grid; place-items:center; color:var(--green-ink); background:var(--green); border-radius:11px; }
+    .coach-title h2 { margin:0; font:700 14px "Manrope",sans-serif; }
+    .coach-title p { margin:2px 0 0; color:var(--soft); font-size:10px; }
+    .context-chip { margin:16px 0 14px; padding:9px 10px; border:1px solid var(--line); border-radius:10px; color:var(--muted); font-size:10px; line-height:1.5; background:var(--bg); }
+    .chat-messages { display:flex; flex:1; flex-direction:column; align-items:flex-start; gap:9px; max-height:218px; overflow-y:auto; padding:0 2px 7px; }
+    .chat-bubble { max-width:95%; padding:9px 11px; border-radius:4px 12px 12px 12px; color:var(--muted); background:var(--surface-2); font-size:11px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .chat-bubble.user { align-self:flex-end; border-radius:12px 4px 12px 12px; background:rgba(196,240,107,.12); color:var(--text); }
+    .chat-form { display:flex; gap:7px; padding-top:10px; border-top:1px solid var(--line); }
+    .chat-input { flex:1; min-width:0; height:39px; padding:0 11px; border:1px solid var(--line); border-radius:10px; outline:0; color:var(--text); background:var(--bg); font-size:11px; }
+    .chat-input:focus { border-color:var(--green); }
+    .chat-send { display:grid; place-items:center; width:39px; height:39px; border:0; border-radius:10px; color:var(--green-ink); background:var(--green); cursor:pointer; }
+    .disclaimer { margin:14px 0 0; color:var(--soft); font-size:9px; line-height:1.5; }
+    .disclaimer strong { color:var(--muted); }
+    .bottom-note { display:flex; align-items:center; justify-content:center; gap:6px; margin-top:22px; color:var(--soft); font-size:10px; }
+    .bottom-note a { color:var(--muted); text-decoration:none; }
+    .bottom-note a:hover { color:var(--green); }
+    .auth-view { min-height:100vh; display:grid; place-items:center; padding:24px; background:radial-gradient(ellipse at 75% 20%,rgba(196,240,107,.08),transparent 30%),var(--bg); }
+    .auth-card { width:min(440px,100%); padding:36px; border:1px solid var(--line); border-radius:24px; background:var(--surface); box-shadow:var(--shadow); }
+    .auth-card .brand { padding:0; }
+    .auth-card h1 { margin:37px 0 10px; font-size:29px; }
+    .auth-card > p { color:var(--muted); font-size:13px; margin-bottom:26px; }
+    .auth-benefits { display:grid; gap:13px; margin:23px 0 26px; color:var(--muted); font-size:12px; }
+    .benefit { display:flex; align-items:center; gap:10px; }
+    .benefit-check { width:20px;height:20px; display:grid;place-items:center; border-radius:7px; color:var(--green);background:rgba(196,240,107,.11); }
+    .auth-card .primary-button { width:100%; height:47px; }
+    .auth-fine { text-align:center; margin:14px 0 0!important; color:var(--soft)!important; font-size:10px!important; }
+    .sign-in-error { display:none; margin-top:12px; color:#f29c8c; font-size:11px; }
+    .sign-in-error.visible { display:block; }
+    .modal-backdrop { display:none; position:fixed; inset:0; z-index:8; padding:20px; place-items:center; background:rgba(0,0,0,.65); backdrop-filter:blur(8px); }
+    .modal-backdrop.open { display:grid; }
+    .upload-modal { width:min(560px,100%); padding:23px; border:1px solid var(--line); border-radius:20px; background:var(--surface); box-shadow:var(--shadow); }
+    .modal-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:19px; }
+    .modal-header h2 { margin:0 0 4px; font:700 17px "Manrope",sans-serif; }
+    .modal-header p { margin:0; color:var(--muted); font-size:11px; }
+    .dropzone { min-height:235px; display:grid; place-content:center; justify-items:center; text-align:center; padding:20px; border:1px dashed var(--soft); border-radius:15px; background:var(--bg); cursor:pointer; transition:.15s; overflow:hidden; }
+    .dropzone.drag-over { border-color:var(--green); background:rgba(196,240,107,.06); }
+    .dropzone.has-image { min-height:200px; padding:0; border-style:solid; }
+    .dropzone img { display:block; width:100%; max-height:310px; object-fit:contain; }
+    .drop-icon { width:45px;height:45px; display:grid;place-items:center; margin-bottom:11px; border-radius:14px; color:var(--green); background:var(--surface-2); }
+    .dropzone strong { font:700 13px "Manrope",sans-serif; }
+    .dropzone p { color:var(--soft); font-size:10px; margin:5px 0 0; }
+    .modal-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:15px; }
+    .file-hint { color:var(--soft); font-size:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .analyze-button { min-width:143px; }
+    .status-line { min-height:18px; margin:11px 0 0; color:var(--muted); font-size:10px; }
+    .status-line.error { color:#f29c8c; }
+    .result-card { display:none; margin-top:15px; padding:16px; border:1px solid rgba(196,240,107,.24); border-radius:14px; background:rgba(196,240,107,.05); }
+    .result-card.visible { display:block; }
+    .result-top { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+    .result-top strong { font:700 14px "Manrope",sans-serif; }
+    .result-name-input { width:min(100%,320px);padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:700 14px var(--font-sans); }
+    .meal-category-field { display:grid;gap:5px;margin:12px 0;color:var(--muted);font-size:11px; }
+    .meal-category-field select { width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);font:inherit; }
+    .result-top span { color:var(--green); font-weight:700; font-size:12px; white-space:nowrap; }
+    .result-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:12px 0; }
+    .result-source { margin:10px 0 12px; color:var(--muted); font-size:10px; line-height:1.6; }
+    .result-macro { padding:9px; border-radius:9px; background:var(--surface); }
+    .result-macro span { display:block; color:var(--soft); font-size:9px; }
+    .result-macro strong { display:block; margin-top:3px; font-size:12px; }
+    .result-card .primary-button { width:100%; min-height:39px; }
+    .toast { position:fixed; right:22px; bottom:22px; z-index:15; max-width:min(390px,calc(100vw - 44px)); padding:12px 15px; border:1px solid var(--line); border-radius:12px; background:var(--surface-3); color:var(--text); box-shadow:var(--shadow); font-size:12px; opacity:0; transform:translateY(8px); pointer-events:none; transition:.2s; }
+    .toast.show { opacity:1; transform:translateY(0); }
+    .toast.error { border-color:rgba(242,156,140,.4); }
+    .mobile-nav { display:none; }
+    .loading-cover { position:fixed; inset:0; z-index:20; display:none; place-items:center; background:var(--bg); color:var(--muted); font-size:12px; }
+    .loading-cover.visible { display:grid; }
+    .spinner { display:inline-block; width:15px; height:15px; border:2px solid var(--surface-3); border-top-color:var(--green); border-radius:50%; animation:spin .7s linear infinite; vertical-align:middle; margin-right:8px; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    @media (max-width: 1100px) {
+      main { padding-left:28px; padding-right:28px; }
+      .sidebar { width:218px; }
+      main { margin-left:218px; }
+      .overview-grid { grid-template-columns:1fr 1fr; }
+      .calorie-panel { padding:19px; }
+      .ring-wrap { width:125px;height:125px; }
+    }
+    @media (max-width: 850px) {
+      .sidebar { width:72px; align-items:center; padding-left:10px;padding-right:10px; }
+      .brand { padding:0; }
+      .brand-copy,.nav-label,.nav-link span:not(.nav-icon),.target-card,.sidebar-bottom .user-copy,.sidebar-bottom > .icon-button { display:none; }
+      .nav-list { margin-top:36px; width:100%; }
+      .nav-link { justify-content:center; padding:0; }
+      .sidebar-bottom { border:0; padding:0; margin-top:auto; }
+      main { margin-left:72px; }
+      .middle-grid { grid-template-columns:1fr; }
+      .coach-panel { min-height:320px; }
+    }
+    @media (max-width: 600px) {
+      .sidebar { display:none; }
+      main { margin:0; padding:0 16px 78px; }
+      .topbar { height:62px; }
+      .breadcrumb { font-size:11px; }
+      .top-actions { gap:7px; }
+      .date-pill { padding:7px 8px; font-size:10px; }
+      .page-heading { padding:24px 0 18px; align-items:flex-start; }
+      .page-heading .primary-button { width:42px; min-width:42px; padding:0; font-size:0; }
+      .page-heading .primary-button svg { width:18px;height:18px; }
+      .heading-sub { font-size:11px; }
+      .overview-grid { grid-template-columns:1fr; gap:10px; }
+      .calorie-panel { min-height:194px; padding:18px 20px; }
+      .calorie-big { font-size:34px; }
+      .ring-wrap { width:124px;height:124px; }
+      .ring-center strong { font-size:21px; }
+      .macros-panel { padding:17px; }
+      .macro-list { gap:13px; margin-top:16px; }
+      .middle-grid { margin-top:10px; gap:10px; }
+      .meals-panel { min-height:290px; padding:17px 14px; }
+      .meal-card { grid-template-columns:55px minmax(0,1fr) auto; gap:10px; padding:8px; }
+      .meal-image { width:55px;height:54px; }
+      .coach-panel { padding:16px; }
+      .bottom-note { margin-top:18px; }
+      .mobile-nav { position:fixed; z-index:5; bottom:0; inset-inline:0; display:flex; justify-content:space-around; padding:8px 12px calc(8px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:color-mix(in srgb,var(--bg) 92%,transparent); backdrop-filter:blur(14px); }
+      .mobile-nav a { display:grid; justify-items:center; gap:2px; min-width:58px; color:var(--soft); text-decoration:none; font-size:9px; }
+      .mobile-nav a.active { color:var(--green); }
+      .mobile-nav svg { width:18px;height:18px; }
+      .upload-modal { padding:17px; }
+      .modal-backdrop { padding:12px; }
+      .dropzone { min-height:190px; }
+      .modal-actions { align-items:flex-end; }
+    }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; animation:none!important; } }
+
+    html { scroll-behavior:smooth; }
+    body { font-family:var(--font-sans); background:var(--bg); color:var(--text); }
+    .sidebar { background:var(--bg); border-color:var(--line); }
+    .brand { gap:12px; }
+    .brand-mark { color:var(--night); background:var(--paper); border-radius:50%; }
+    .brand-name { font:400 28px/1 var(--font-serif); letter-spacing:0; }
+    .brand-copy { display:grid; gap:4px; }
+    .brand-tag { margin-top:0; font:9px/1.3 var(--font-mono); color:var(--soft); letter-spacing:.11em; }
+    .nav-label { font:10px var(--font-mono); color:var(--soft); }
+    .nav-link { border-radius:8px; font-size:12px; font-weight:500; }
+    .nav-link:hover,.nav-link.active { background:var(--surface-2); }
+    .nav-link.active .nav-icon { color:var(--paper); }
+    .target-card { border-radius:10px; border-color:var(--line); background:var(--surface); }
+    .target-fill { background:var(--tech); }
+    main { padding-bottom:40px; }
+    .topbar { height:73px; border-color:var(--line); }
+    .breadcrumb { font:10px var(--font-mono); letter-spacing:.04em; }
+    .date-pill { border:0; border-radius:0; padding:7px 0; color:var(--soft); font:10px var(--font-mono); }
+    .icon-button { border-color:var(--line); border-radius:50%; background:transparent; }
+    .content { width:min(100%, 1180px); }
+    .portrait-hero {
+      position:relative;
+      isolation:isolate;
+      min-height:425px;
+      margin:26px 0 29px;
+      overflow:hidden;
+      border:1px solid var(--line);
+      border-radius:14px;
+      background:
+        radial-gradient(ellipse at 68% 42%,rgba(127,168,163,.10),transparent 36%),
+        radial-gradient(ellipse at 38% 100%,rgba(127,138,106,.08),transparent 48%),
+        #0f110d;
+      box-shadow:0 24px 70px rgba(0,0,0,.12);
+      color:#f0e5c8;
+      --hero-paper:#f0e5c8;
+      --hero-muted:#7f8a6a;
+    }
+    .portrait-stage { position:absolute; inset:0; z-index:-1; overflow:hidden; }
+    .portrait-stage canvas { display:block; width:100%; height:100%; touch-action:none; }
+    .portrait-stage::before {
+      content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
+      background:linear-gradient(90deg,rgba(15,17,13,.83) 0%,rgba(15,17,13,.56) 26%,rgba(15,17,13,.04) 62%,rgba(15,17,13,.2) 100%),linear-gradient(0deg,rgba(15,17,13,.42),transparent 33%);
+    }
+    .portrait-stage::after {
+      content:""; position:absolute; inset:0; z-index:2; pointer-events:none;
+      opacity:.075; mix-blend-mode:screen;
+      background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    .portrait-copy {
+      position:absolute; z-index:3; left:clamp(24px,5.2vw,66px); bottom:36px;
+      width:min(390px,44%); opacity:0; transform:translateY(10px);
+      transition:opacity .9s,transform .9s cubic-bezier(.22,1,.36,1);
+    }
+    .portrait-hero[data-phase="ready"] .portrait-copy,
+    .portrait-hero[data-phase="error"] .portrait-copy { opacity:1; transform:none; }
+    .portrait-eyebrow { display:flex; align-items:center; gap:9px; color:var(--hero-muted); font:10px var(--font-mono); letter-spacing:.12em; text-transform:uppercase; }
+    .portrait-eyebrow::before { content:""; width:17px; height:1px; background:var(--tech); }
+    .portrait-copy h1 { margin:13px 0 4px; color:var(--hero-paper); font:400 clamp(42px,5.1vw,68px)/.98 var(--font-serif); letter-spacing:-.02em; }
+    .portrait-copy p { max-width:295px; margin:9px 0 18px; color:#c9d4b8b8; font:12px/1.65 var(--font-sans); }
+    .portrait-actions { display:flex; align-items:center; gap:16px; }
+    .portrait-add {
+      display:inline-flex; align-items:center; gap:9px; min-height:39px; padding:0 14px;
+      border:1px solid #f0e5c838; border-radius:7px; background:#f0e5c8;
+      color:#111; font:11px var(--font-mono); cursor:pointer; transition:background .2s,transform .2s;
+    }
+    .portrait-add:hover { transform:translateY(-1px); background:#fff7e2; }
+    .portrait-hint { color:#c9d4b884; font:9px var(--font-mono); letter-spacing:.04em; }
+    .portrait-caption {
+      position:absolute; z-index:3; right:22px; bottom:20px; color:#c9d4b87a;
+      font:9px var(--font-mono); letter-spacing:.1em; text-align:right; text-transform:uppercase;
+    }
+    .portrait-loader {
+      position:absolute; inset:0; z-index:4; display:grid; place-items:center;
+      color:var(--hero-paper); pointer-events:none; opacity:1;
+      transition:opacity .5s .15s,visibility .5s .15s;
+    }
+    .portrait-hero[data-phase="ready"] .portrait-loader { opacity:0; visibility:hidden; }
+    .loader-ring { position:absolute; width:182px; height:182px; overflow:visible; }
+    .loader-ring circle { fill:rgba(240,229,200,.18); transition:fill .25s,r .25s; }
+    .loader-ring circle[data-on="true"] { fill:#f0e5c8; }
+    .portrait-loader-count { position:absolute; top:50%; left:50%; transform:translate(-50%,-60%); font:30px var(--font-mono); font-variant-numeric:tabular-nums; letter-spacing:.02em; }
+    .portrait-loader-label { position:absolute; top:50%; left:50%; transform:translate(-50%,25px); color:#f0e5c880; font:9px var(--font-mono); letter-spacing:.12em; white-space:nowrap; }
+    .portrait-loader[data-error="true"] .portrait-loader-count { font:11px var(--font-mono); transform:translate(-50%,-60%); white-space:nowrap; }
+    .portrait-loader[data-error="true"] .loader-ring { opacity:.3; }
+    .section-intro { display:flex; align-items:end; justify-content:space-between; gap:20px; margin:0 0 13px; }
+    .section-intro h2 { margin:0; font:400 27px/1.1 var(--font-serif); letter-spacing:-.01em; }
+    .section-intro .eyebrow { margin-bottom:5px; color:var(--soft); font:9px var(--font-mono); letter-spacing:.11em; }
+    .section-intro-note { color:var(--soft); font:9px var(--font-mono); }
+    .overview-grid { gap:12px; }
+    .panel { border-radius:12px; border-color:var(--line); background:var(--surface); }
+    .calorie-panel { min-height:220px; }
+    .calorie-panel:after { background:rgba(127,168,163,.06); }
+    .calorie-big { font:600 38px/1.15 var(--font-sans); letter-spacing:-1.7px; }
+    .ring-progress { stroke:var(--tech); }
+    .ring-track { stroke:var(--surface-3); }
+    .ring-center strong { font:500 22px var(--font-sans); }
+    .macro-row { grid-template-columns:78px 1fr 54px; }
+    .middle-grid { gap:12px; }
+    .meals-panel,.coach-panel { border-radius:12px; }
+    .meal-card { border-radius:9px; background:var(--bg); }
+    .empty-icon,.coach-spark { border-radius:50%; color:var(--tech); background:#7fa8a31a; }
+    .coach-spark { color:var(--night); background:var(--tech); }
+    .context-chip { border-radius:8px; }
+    .chat-bubble { border-radius:4px 10px 10px 10px; }
+    .chat-bubble.user { background:#7fa8a31b; }
+    .chat-send { color:var(--night); background:var(--paper); }
+    .primary-button { border-radius:8px; background:var(--paper); color:#111; font-family:var(--font-mono); font-weight:500; }
+    .primary-button:hover { background:#fff7e2; }
+    .text-button { color:var(--tech); font-family:var(--font-mono); }
+    .bottom-note { font:9px var(--font-mono); color:var(--soft); }
+    .auth-view { background:radial-gradient(ellipse at 75% 20%,rgba(127,168,163,.1),transparent 34%),var(--bg); }
+    .auth-card { border-radius:16px; }
+    .auth-card h1 { font:400 36px/1.08 var(--font-serif); letter-spacing:0; }
+    .auth-card .primary-button { border-radius:8px; }
+
+    @media (max-width: 850px) {
+      .portrait-hero { min-height:385px; }
+      .portrait-copy { width:min(370px,54%); }
+      .portrait-caption { right:15px; bottom:15px; font-size:8px; }
+    }
+    @media (max-width: 600px) {
+      main { padding:0 16px 76px; }
+      .topbar { height:62px; }
+      .portrait-hero { min-height:420px; margin:14px 0 23px; border-radius:12px; }
+      .portrait-stage::before { background:linear-gradient(180deg,rgba(15,17,13,.48),rgba(15,17,13,.08) 45%,rgba(15,17,13,.42)); }
+      .portrait-copy { left:19px; top:19px; bottom:auto; width:calc(100% - 38px); }
+      .portrait-copy h1 { margin:8px 0 2px; font-size:38px; }
+      .portrait-copy p { display:none; }
+      .portrait-eyebrow { font-size:8px; }
+      .portrait-add { min-height:35px; padding:0 11px; font-size:9px; }
+      .portrait-actions { align-items:flex-start; flex-direction:column; gap:6px; }
+      .portrait-hint { display:block; padding-left:2px; font-size:8px; }
+      .portrait-caption { display:none; }
+      .loader-ring { width:150px; height:150px; }
+      .portrait-loader-count { font-size:25px; }
+      .section-intro h2 { font-size:24px; }
+      .calorie-panel { min-height:185px; }
+      .panel { border-radius:10px; }
+      .middle-grid { margin-top:10px; }
+      .bottom-note { padding-bottom:3px; }
+    }
+  </style>
+  <style>
+    :root, :root[data-theme="light"] {
+      color-scheme: light;
+      --bg:#f6f7f2; --surface:#fff; --surface-2:#eef2eb; --surface-3:#dfe7dc;
+      --line:#dfe6dc; --text:#24382e; --muted:#52665a; --soft:#819087;
+      --green:#286548; --green-ink:#fff; --orange:#d39a4f; --blue:#6c9d99;
+      --pink:#9381b2; --shadow:0 18px 50px rgba(33,57,43,.08);
+      --night:#24382e; --paper:#286548; --tech:#286548; --muted-green:#819087;
+    }
+    :root[data-theme="dark"] {
+      color-scheme:dark; --bg:#111711; --surface:#19211a; --surface-2:#222d24;
+      --surface-3:#344137; --line:#344137; --text:#edf2e9; --muted:#c2cec2;
+      --soft:#91a091; --green:#9cc8a6; --green-ink:#142017; --orange:#e2b879;
+      --blue:#8cbdb8; --pink:#b8a9d0; --night:#edf2e9; --paper:#dcebd9; --tech:#9cc8a6;
+    }
+    body { background:var(--bg); color:var(--text); }
+    .sidebar { background:var(--surface); border-color:var(--line); box-shadow:4px 0 24px rgba(33,57,43,.025); }
+    .brand-mark { color:white; background:var(--green); }
+    .nav-link { height:45px; }
+    .nav-link.active { color:var(--green); background:#e8f1e8; }
+    :root[data-theme="dark"] .nav-link.active { background:#26392c; }
+    .nav-link.active .nav-icon { color:var(--green); }
+    main { max-width:1600px; }
+    .content { width:min(100%,1280px); }
+    .topbar { border-color:var(--line); }
+    .date-pill { border:1px solid var(--line); border-radius:999px; padding:8px 12px; color:var(--muted); }
+    .section-intro h2 { color:var(--text); }
+    .dashboard-heading-actions { display:flex;align-items:center;gap:15px; }
+    .panel { border-radius:18px; box-shadow:0 5px 22px rgba(33,57,43,.035); }
+    .calorie-panel { min-height:230px; }
+    .calorie-panel:after { background:rgba(40,101,72,.06); }
+    .ring-progress { stroke:var(--green); }
+    .ring-track { stroke:var(--surface-3); }
+    .health-panel { padding:22px; }
+    .health-insights li { border-radius:12px; }
+    .meal-card { border:1px solid var(--line); background:var(--surface); border-radius:13px; }
+    .primary-button { background:var(--green); color:var(--green-ink); border-radius:10px; font-family:var(--font-sans); font-weight:700; }
+    .primary-button:hover { background:#347c5a; color:white; }
+    .coach-spark { color:white; background:var(--green); }
+    .chat-send { color:white; background:var(--green); }
+    .portrait-hero { min-height:270px; margin:20px 0 28px; border-color:#d8e4d8; border-radius:18px; box-shadow:var(--shadow); }
+    .portrait-copy h1 { font-weight:400; }
+    .agent-team { margin:28px 0; }
+    .agent-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+    .agent-card { min-height:205px; padding:20px; border:1px solid var(--line); border-radius:16px; background:var(--surface); box-shadow:0 5px 22px rgba(33,57,43,.035); }
+    .agent-card-head { display:flex; align-items:center; gap:12px; margin-bottom:15px; }
+    .agent-icon { width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#e8f1e8;color:var(--green);font-size:20px; }
+    .agent-card:nth-child(2) .agent-icon { background:#f9efdf;color:#b27b32; }
+    .agent-card:nth-child(3) .agent-icon { background:#efebf6;color:#8170a5; }
+    :root[data-theme="dark"] .agent-icon { background:#26392c; }
+    :root[data-theme="dark"] .agent-card:nth-child(2) .agent-icon { background:#453927; }
+    :root[data-theme="dark"] .agent-card:nth-child(3) .agent-icon { background:#393247; }
+    .agent-status { margin-left:auto; padding:4px 8px;border-radius:999px;background:#e8f1e8;color:var(--green);font:10px var(--font-mono);white-space:nowrap; }
+    .agent-status.soon { background:var(--surface-2);color:var(--soft); }
+    .lifestyle-workspace { margin-top:16px;padding:22px; }
+    .lifestyle-workspace-heading { display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:18px; }
+    .lifestyle-workspace-heading h2 { margin:0 0 5px;font:400 27px/1.1 var(--font-serif); }
+    .lifestyle-workspace-heading p { margin:0;color:var(--muted);font-size:12px; }
+    .lifestyle-tools { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
+    .lifestyle-tool { padding:16px;border:1px solid var(--line);border-radius:13px;background:var(--bg); }
+    .lifestyle-tool h3 { margin:0 0 5px;font-size:13px; }
+    .lifestyle-tool p { margin:0 0 12px;color:var(--soft);font-size:11px; }
+    .lifestyle-tool-controls { display:flex;gap:8px;align-items:center; }
+    .lifestyle-tool input,.lifestyle-tool select,.preference-field input,.preference-field select,.preference-field textarea { min-width:0;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);font:12px var(--font-sans); }
+    .lifestyle-tool .primary-button { flex:none;min-height:38px;padding:0 12px;font-size:11px; }
+    .lifestyle-status { min-height:18px;margin:12px 0;color:var(--muted);font-size:11px; }
+    .lifestyle-status.error { color:#a54535; }
+    .lifestyle-results { display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px; }
+    .lifestyle-result { padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--surface); }
+    .lifestyle-result h4 { margin:0 0 6px;font-size:14px; }
+    .lifestyle-result p { margin:7px 0;color:var(--muted);font-size:11px;line-height:1.55; }
+    .lifestyle-nutrients { display:flex;flex-wrap:wrap;gap:6px;margin:10px 0; }
+    .lifestyle-nutrients span { padding:5px 7px;border-radius:7px;background:var(--surface-2);font-size:10px;color:var(--text); }
+    .estimate-badge { color:#8c6531;font:9px var(--font-mono); }
+    .lifestyle-result .text-button { margin-top:6px; }
+    .lifestyle-preferences { margin-top:14px;border:1px solid var(--line);border-radius:13px;background:var(--surface); }
+    .lifestyle-preferences summary { padding:14px 16px;cursor:pointer;color:var(--text);font-size:12px;font-weight:700; }
+    .preferences-form { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 16px 16px; }
+    .preference-field { display:grid;gap:5px;color:var(--muted);font-size:10px; }
+    .preference-field.wide { grid-column:1/-1; }
+    .preference-field textarea { min-height:72px;resize:vertical; }
+    .preferences-actions { display:flex;justify-content:space-between;align-items:center;grid-column:1/-1; }
+    .lifestyle-insight-list { margin:0;padding-left:17px;color:var(--muted);font-size:11px;line-height:1.7; }
+    .agent-card h3 { margin:0 0 4px;font-size:15px; }
+    .agent-card p { color:var(--muted);font-size:12px;line-height:1.6;margin:0; }
+    .agent-specialists { display:flex;flex-wrap:wrap;gap:6px;margin-top:14px; }
+    .agent-specialists span { padding:5px 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:10px; }
+    .week-chart-panel { margin-top:14px;padding:20px 22px; }
+    .week-chart-head { display:flex;align-items:center;justify-content:space-between;gap:12px; }
+    .week-controls { display:flex;align-items:center;gap:9px;color:var(--muted);font-size:11px; }
+    .week-controls button { width:30px;height:30px;border:1px solid var(--line);border-radius:9px;background:var(--surface);cursor:pointer; }
+    .week-controls button:disabled { opacity:.4;cursor:default; }
+    .week-chart { min-height:132px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:end;gap:10px;padding:14px 3px 0; }
+    .week-day { display:grid;grid-template-rows:84px auto;justify-items:center;align-items:end;gap:7px;color:var(--soft);font-size:10px; }
+    .week-bar-track { width:min(100%,40px);height:100%;display:flex;align-items:end;background:var(--surface-2);border-radius:9px;overflow:hidden; }
+    .week-bar { width:100%;min-height:0;background:linear-gradient(180deg,#8db99a,var(--green));border-radius:8px;transition:height .3s; }
+    .week-day.today { color:var(--green);font-weight:700; }
+    .week-chart-legend { color:var(--soft);font-size:10px;margin:10px 0 0; }
+    .mobile-nav a span { font-size:18px;line-height:18px; }
+    .lifestyle-panel { padding:20px;display:flex;align-items:center;gap:15px;background:linear-gradient(120deg,var(--surface),var(--surface-2)); }
+    .lifestyle-panel h3 { margin:0 0 5px;font-size:15px; }
+    .lifestyle-panel p { margin:0;color:var(--muted);font-size:12px; }
+    .lifestyle-panel .agent-status { margin-left:auto; }
+    .middle-grid { align-items:start; }
+    .coach-panel { scroll-margin-top:20px; }
+    [id] { scroll-margin-top:18px; }
+    @media(max-width:900px) { .agent-grid { grid-template-columns:1fr 1fr; } .agent-card:last-child { grid-column:1/-1; } }
+    @media(max-width:600px) {
+      .sidebar { display:none; } main { margin-left:0;padding:0 16px 82px; }
+      .agent-grid { grid-template-columns:1fr; } .agent-card:last-child { grid-column:auto; }
+      .agent-card { min-height:0;padding:17px; } .week-chart { gap:5px; }
+      .week-chart-panel { padding:17px; } .week-day { font-size:9px; }
+      .portrait-hero { min-height:350px;margin:12px 0 20px; }
+      .lifestyle-panel { align-items:flex-start; }
+      .dashboard-heading-actions { align-items:flex-end;flex-direction:column-reverse;gap:8px; }
+      .lifestyle-tools,.preferences-form { grid-template-columns:1fr; }
+      .preference-field.wide,.preferences-actions { grid-column:auto; }
+      .lifestyle-tool-controls { align-items:stretch;flex-direction:column; }
+      .lifestyle-workspace-heading { flex-direction:column; }
+    }
+  </style>
+</head>
+<body>
+  <div id="authView" class="auth-view">
+    <section class="auth-card">
+      <a class="brand" href="#" aria-label="Plate home">
+        <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 12.5c2.4-5.2 7.3-7.5 14-7-1 6.7-4.1 11.4-9.2 12.4-2.8.5-5.4-1.6-4.8-4.3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 18c2-3.1 4.7-5.7 8.5-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+        <span class="brand-copy"><span class="brand-name">plate</span><span class="brand-tag">eat with intention</span></span>
+      </a>
+      <h1>A little more mindful.<br>A lot more you.</h1>
+      <p>Keep your meals close, understand your nutrition, and find your rhythm — one plate at a time.</p>
+      <div class="auth-benefits">
+        <div class="benefit"><span class="benefit-check">✓</span> Photos and meals saved to your Puter account</div>
+        <div class="benefit"><span class="benefit-check">✓</span> AI-powered nutrition estimates</div>
+        <div class="benefit"><span class="benefit-check">✓</span> A personal nutrition chat, grounded in your day</div>
+      </div>
+      <button id="signInButton" class="primary-button" type="button">Continue with Puter <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div id="signInError" class="sign-in-error" role="alert"></div>
+      <p class="auth-fine">Your data stays in your own Puter account.</p>
+    </section>
+  </div>
+
+  <div id="appShell" class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#dashboard" aria-label="Plate dashboard">
+        <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 12.5c2.4-5.2 7.3-7.5 14-7-1 6.7-4.1 11.4-9.2 12.4-2.8.5-5.4-1.6-4.8-4.3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 18c2-3.1 4.7-5.7 8.5-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+        <span class="brand-copy"><span class="brand-name">plate</span><span class="brand-tag">eat with intention</span></span>
+      </a>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav-list" aria-label="Main navigation">
+        <a class="nav-link active" href="#dashboard"><span class="nav-icon">⌂</span><span>Overview</span></a>
+        <a class="nav-link" href="#today-meals"><span class="nav-icon">◉</span><span>Food &amp; Nutrition</span></a>
+        <a class="nav-link" href="#healthInsightsTitle"><span class="nav-icon">♡</span><span>Health</span></a>
+        <a class="nav-link" href="#lifestyle"><span class="nav-icon">✳</span><span>Lifestyle</span></a>
+        <a class="nav-link" href="#nutrition-coach"><span class="nav-icon">✧</span><span>AI Assistant</span></a>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="target-card">
+        <div class="target-row"><span>Daily progress</span><span>Today</span></div>
+        <div class="target-value"><span id="sideCalories">0</span><span style="color:var(--soft);font-size:11px;font-weight:500"> / <span id="sideCaloriesGoal">2,000</span> kcal</span></div>
+        <div class="target-track"><div id="sideProgress" class="target-fill"></div></div>
+      </div>
+      <div class="sidebar-bottom">
+        <div id="userAvatar" class="avatar">P</div>
+        <div class="user-copy"><div id="userName" class="user-name">Your account</div><div class="user-label">Puter account</div></div>
+        <button id="themeToggle" class="icon-button" type="button" aria-label="Toggle color theme" title="Toggle theme"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M20 15.2A8.3 8.3 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button id="signOutButton" class="icon-button" type="button" aria-label="Sign out" title="Sign out"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M10 17l5-5-5-5m5 5H3m9-9h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </aside>
+
+    <main id="dashboard">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Workspace</span><span>›</span><strong>Overview</strong></div>
+        <div class="top-actions">
+          <div class="date-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9h17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span id="dateText"></span></div>
+          <button id="themeToggleTop" class="icon-button" type="button" aria-label="Toggle color theme" title="Toggle theme"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M20 15.2A8.3 8.3 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+      </header>
+
+      <div class="content">
+        <section id="portraitHero" class="portrait-hero" data-phase="loading" aria-label="Interactive portrait of Noa Ellsworth">
+          <div id="portraitStage" class="portrait-stage" aria-hidden="true"><canvas id="portraitCanvas"></canvas></div>
+          <div id="portraitLoader" class="portrait-loader" role="progressbar" aria-label="Loading the portrait" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <svg class="loader-ring" viewBox="-110 -110 220 220" aria-hidden="true"><g id="loaderDots"></g></svg>
+            <span id="portraitLoaderCount" class="portrait-loader-count">000</span>
+            <span id="portraitLoaderLabel" class="portrait-loader-label">66,000 DOTS</span>
+          </div>
+          <div class="portrait-copy">
+            <div class="portrait-eyebrow">Your nutrition, in perspective</div>
+            <h1>A clearer view of what’s on your plate.</h1>
+            <p>Track calories and nutrients, understand your progress, and make choices that feel right for you.</p>
+            <div class="portrait-actions">
+              <button id="heroAddMealButton" class="portrait-add" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 5v14m-7-7h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Add Food</button>
+              <span class="portrait-hint">Move the light</span>
+            </div>
+          </div>
+          <div class="portrait-caption">66,000 points · a small pause in your day</div>
+        </section>
+
+        <div class="section-intro">
+          <div><div class="eyebrow">Your daily snapshot</div><h2 id="greeting">Today, gently.</h2><p class="heading-sub">Your nutrition, thoughtfully in one place.</p></div>
+          <div class="dashboard-heading-actions"><span class="section-intro-note">Nutrition is a guide, not a grade.</span><button class="primary-button" type="button" data-open-upload>＋ Add Food</button></div>
+        </div>
+
+        <section id="overview" class="overview-grid" aria-label="Today's nutrition overview">
+          <article class="panel calorie-panel">
+            <div>
+              <div class="section-kicker">Calories today</div>
+              <div class="calorie-big"><span id="totalCalories">0</span></div>
+              <div class="calorie-units">kcal logged</div>
+              <div class="remaining"><span>Daily target</span><strong id="remainingCalories">2,000 kcal left</strong></div>
+            </div>
+            <div id="calorieRingWrap" class="ring-wrap" aria-label="Calories toward your daily target">
+              <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="54"></circle><circle id="calorieRing" class="ring-progress" cx="60" cy="60" r="54"></circle></svg>
+              <div class="ring-center"><strong id="ringPercent">0%</strong><span>of daily guide</span></div>
+            </div>
+          </article>
+          <article class="panel macros-panel">
+            <div class="panel-heading"><h2>Macros</h2><div><span class="subtle-label">Today so far</span><button id="editGoalsButton" class="text-button goal-edit-button" type="button">Edit targets</button></div></div>
+            <div class="macro-list">
+              <div class="macro-row" style="--macro:var(--orange)"><div class="macro-name"><i class="macro-dot"></i>Protein</div><div class="macro-track"><div id="proteinFill" class="macro-fill"></div></div><div class="macro-count"><b id="proteinTotal">0</b><span> / <span id="proteinGoal">120</span>g</span></div></div>
+              <div class="macro-row" style="--macro:var(--blue)"><div class="macro-name"><i class="macro-dot"></i>Carbs</div><div class="macro-track"><div id="carbsFill" class="macro-fill"></div></div><div class="macro-count"><b id="carbsTotal">0</b><span> / <span id="carbsGoal">250</span>g</span></div></div>
+              <div class="macro-row" style="--macro:var(--pink)"><div class="macro-name"><i class="macro-dot"></i>Fat</div><div class="macro-track"><div id="fatFill" class="macro-fill"></div></div><div class="macro-count"><b id="fatTotal">0</b><span> / <span id="fatGoal">70</span>g</span></div></div>
+              <div class="macro-row" style="--macro:var(--green)"><div class="macro-name"><i class="macro-dot"></i>Fiber</div><div class="macro-track"><div id="fiberFill" class="macro-fill"></div></div><div class="macro-count"><b id="fiberTotal">0</b><span> / <span id="fiberGoal">28</span>g</span></div></div>
+            </div>
+          </article>
+        </section>
+
+        <section class="agent-team" aria-labelledby="agentTeamTitle">
+          <div class="section-intro"><div><div class="eyebrow">Multi-agent nutrition workspace</div><h2 id="agentTeamTitle">Meet your AI nutrition team</h2></div><span class="section-intro-note">Coordinated by the Plate Orchestrator</span></div>
+          <div class="agent-grid">
+            <article class="agent-card"><div class="agent-card-head"><span class="agent-icon" aria-hidden="true">◉</span><div><h3>Food &amp; Nutrition Intelligence</h3><p>Food Agent + Nutrition Agent</p></div><span class="agent-status">Active</span></div><p>Identify meals from photos, estimate portions, and look up matching foods in USDA FoodData Central. AI fallback is labeled when a reliable match is unavailable.</p><div class="agent-specialists"><span>Photo analysis</span><span>Portion estimate</span><span>USDA matching</span></div></article>
+            <article class="agent-card"><div class="agent-card-head"><span class="agent-icon" aria-hidden="true">♡</span><div><h3>Health Intelligence</h3><p>Goals, progress &amp; insights</p></div><span class="agent-status">Active</span></div><p>Track calories, protein, carbohydrates, fat, and fiber against your goals, using your saved meals and available history.</p><div class="agent-specialists"><span>Daily tracking</span><span>Goal progress</span><span>Meal history</span></div></article>
+            <article class="agent-card"><div class="agent-card-head"><span class="agent-icon" aria-hidden="true">✳</span><div><h3>Lifestyle Intelligence</h3><p>Planning &amp; recommendations</p></div><span class="agent-status">Active</span></div><p>Turn your nutrition goals into meal ideas, plans, substitutions, and practical patterns based on the meals you save.</p><div class="agent-specialists"><span>Goal-aware ideas</span><span>Meal plans</span><span>Preferences</span></div></article>
+          </div>
+        </section>
+
+        <section class="panel health-panel" aria-labelledby="healthInsightsTitle">
+          <div class="panel-heading health-panel-heading"><div><h2 id="healthInsightsTitle">Nutrition insights</h2><span class="subtle-label">Health Agent · based on your saved meals</span></div></div>
+          <ul id="healthInsights" class="health-insights"><li>Log a meal to get nutrition insights for today.</li></ul>
+          <p id="weeklySummary" class="weekly-summary">No meal history is available for the last 7 days yet.</p>
+        </section>
+        <section class="panel week-chart-panel" aria-labelledby="weeklyTitle">
+          <div class="week-chart-head"><div><h2 id="weeklyTitle">Weekly overview</h2><span class="subtle-label">Calories from logged meals</span></div><div class="week-controls"><button id="weekPrevious" type="button" aria-label="Previous 7 days">‹</button><span id="weekRange">Last 7 days</span><button id="weekNext" type="button" aria-label="Next 7 days" disabled>›</button></div></div>
+          <div id="weekChart" class="week-chart" role="img" aria-label="Calories per day for the selected seven-day period"></div><p class="week-chart-legend">Days without saved meal records are left blank; they are not counted as zero.</p>
+        </section>
+
+        <section class="middle-grid">
+          <article id="today-meals" class="panel meals-panel">
+            <div class="panel-heading meals-heading"><div><h2>Today's meals</h2><span id="mealCount" class="meal-count">No meals logged yet</span></div><button id="mealAddLink" class="text-button" type="button">+ Add meal</button></div>
+            <div id="mealList" class="meal-list"></div>
+            <div id="emptyMeals" class="empty-meals"><div class="empty-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 1 0 16 0M3 12h18M12 4c2.2 2 3.3 4.7 3.3 8s-1.1 6-3.3 8c-2.2-2-3.3-4.7-3.3-8S9.8 6 12 4Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><strong>Your food story starts here</strong><p>Add a photo of your next meal to see its nutrition.</p><button class="text-button" type="button" data-open-upload>Scan your first meal →</button></div>
+          </article>
+
+          <article id="nutrition-coach" class="panel coach-panel">
+            <div class="panel-heading">
+              <div class="coach-title"><div class="coach-spark"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 3.5c.7 4.2 2.3 5.8 6.5 6.5-4.2.7-5.8 2.3-6.5 6.5-.7-4.2-2.3-5.8-6.5-6.5 4.2.7 5.8 2.3 6.5-6.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div><div><h2>Your Plate AI</h2><p>Master Orchestrator routes to Health and Lifestyle Agents</p></div></div>
+              <span class="subtle-label">AI</span>
+            </div>
+            <div id="chatContext" class="context-chip">Your coach will use today's logged meals for context.</div>
+            <div id="chatMessages" class="chat-messages" aria-live="polite"><div class="chat-bubble">Hi there! Ask me anything about your day, or just say hello. I’ll use your logged meals as context.</div></div>
+            <form id="chatForm" class="chat-form"><input id="chatInput" class="chat-input" type="text" placeholder="Ask about your nutrition or meal ideas..." maxlength="500" autocomplete="off" aria-label="Ask Plate AI"><button class="chat-send" type="submit" aria-label="Send message"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="m21 3-7.2 18-3.9-7.9L2 9.2 21 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 13.1 15 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></form>
+            <p class="disclaimer"><strong>A gentle note:</strong> Nutrition values may come from USDA records or AI fallback estimates; they are not medical advice. For personalized dietary guidance, consult a qualified professional.</p>
+          </article>
+        </section>
+        <section id="lifestyle" class="panel lifestyle-workspace" aria-labelledby="lifestyleTitle">
+          <div class="lifestyle-workspace-heading"><div><div class="eyebrow">Lifestyle Agent</div><h2 id="lifestyleTitle">Ideas for the way you eat</h2><p>Suggestions use your goals, logged meals, and saved preferences. Nutrition values are AI estimates.</p></div><span class="agent-status">Connected</span></div>
+          <div class="lifestyle-tools">
+            <article class="lifestyle-tool"><h3>Meal recommendations</h3><p>Get meal ideas shaped around your current targets and preferences.</p><div class="lifestyle-tool-controls"><select id="lifestyleMealType" aria-label="Choose meal type"><option>Breakfast</option><option>Lunch</option><option selected>Dinner</option><option>Snack</option></select><button id="lifestyleRecommendButton" class="primary-button" type="button">Suggest meals</button></div></article>
+            <article class="lifestyle-tool"><h3>Meal planner</h3><p>Build a practical plan. You can request a daily or seven-day plan.</p><div class="lifestyle-tool-controls"><select id="lifestylePlanPeriod" aria-label="Plan length"><option value="daily">One day</option><option value="weekly">Seven days</option></select><input id="lifestylePlanRequest" type="text" maxlength="240" placeholder="Optional: quick, vegetarian, high protein"><button id="lifestylePlanButton" class="primary-button" type="button">Create plan</button></div></article>
+            <article class="lifestyle-tool"><h3>Food alternatives</h3><p>Ask for substitutions and see why each option may fit your goals.</p><div class="lifestyle-tool-controls"><input id="lifestyleAlternativeInput" type="text" maxlength="120" placeholder="Meal or food to replace"><button id="lifestyleAlternativeButton" class="primary-button" type="button">Find options</button></div></article>
+            <article class="lifestyle-tool"><h3>Eating patterns</h3><p>Practical observations from saved meal history, not medical advice.</p><ul id="lifestyleInsights" class="lifestyle-insight-list"><li>Log meals on a few different days to see patterns.</li></ul></article>
+          </div>
+          <p id="lifestyleStatus" class="lifestyle-status" role="status" aria-live="polite"></p>
+          <div id="lifestyleResults" class="lifestyle-results" aria-live="polite"></div>
+          <details class="lifestyle-preferences"><summary>Your food preferences and restrictions</summary>
+            <form id="lifestylePreferencesForm" class="preferences-form">
+              <label class="preference-field">Diet preference<select name="dietType"><option value="unspecified">Not specified</option><option value="vegetarian">Vegetarian</option><option value="vegan">Vegan</option><option value="non_vegetarian">Non-vegetarian</option></select></label>
+              <label class="preference-field">Food allergies<input name="allergies" type="text" maxlength="400" placeholder="Comma-separated; e.g. peanuts, milk"></label>
+              <label class="preference-field">Foods you dislike<input name="dislikes" type="text" maxlength="400" placeholder="Comma-separated"></label>
+              <label class="preference-field">Preferred cuisines<input name="cuisines" type="text" maxlength="400" placeholder="Comma-separated"></label>
+              <label class="preference-field wide">Dietary restrictions<input name="restrictions" type="text" maxlength="400" placeholder="e.g. avoid pork, lactose-free"></label>
+              <label class="preference-field wide">Meal planning notes<textarea name="planningNotes" maxlength="500" placeholder="Time, budget, cooking preferences"></textarea></label>
+              <div class="preferences-actions"><span id="preferencesStatus" class="subtle-label" role="status" aria-live="polite"></span><button id="savePreferencesButton" class="primary-button" type="submit">Save preferences</button></div>
+            </form>
+          </details>
+        </section>
+        <footer class="bottom-note">Made for mindful moments <span>·</span><a href="https://developer.puter.com" target="_blank" rel="noopener noreferrer">Powered by Puter</a></footer>
+      </div>
+    </main>
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <a class="active" href="#dashboard"><span>⌂</span>Overview</a><a href="#today-meals"><span>◉</span>Food</a><a href="#healthInsightsTitle"><span>♡</span>Health</a><a href="#lifestyle"><span>✳</span>Life</a><a href="#nutrition-coach"><span>✧</span>Assistant</a>
+    </nav>
+  </div>
+
+  <div id="uploadModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <section class="upload-modal">
+      <div class="modal-header"><div><h2 id="modalTitle">Add a meal</h2><p>Snap or upload a photo — we'll take it from there.</p></div><button id="closeModalButton" class="icon-button" type="button" aria-label="Close"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+      <input id="photoInput" type="file" accept="image/*" capture="environment" hidden>
+      <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Choose a meal photo">
+        <div id="dropPrompt"><div class="drop-icon"><svg width="23" height="23" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" stroke="currentColor" stroke-width="1.7"/><circle cx="8.5" cy="9.5" r="1.5" stroke="currentColor" stroke-width="1.5"/><path d="m4 17 5-4 3 2 3.5-4 4.5 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><strong>Drop your photo here</strong><p>or tap to browse · JPG, PNG, WEBP</p></div>
+        <img id="photoPreview" alt="Meal photo preview" hidden>
+      </div>
+      <div class="modal-actions"><span id="fileHint" class="file-hint">Choose a photo to get started</span><button id="analyzeButton" class="primary-button analyze-button" type="button" disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 3.5c.7 4.2 2.3 5.8 6.5 6.5-4.2.7-5.8 2.3-6.5 6.5-.7-4.2-2.3-5.8-6.5-6.5 4.2-.7 5.8-2.3 6.5-6.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> Analyze photo</button></div>
+      <p id="uploadStatus" class="status-line" aria-live="polite"></p>
+      <div id="resultCard" class="result-card">
+        <div class="result-top"><input id="resultName" class="result-name-input" type="text" maxlength="100" aria-label="Edit meal name"><span><b id="resultCalories"></b> kcal</span></div>
+        <div id="resultMatch" class="result-source"></div>
+        <div class="result-grid"><div class="result-macro"><span>Protein</span><strong><b id="resultProtein"></b> g</strong></div><div class="result-macro"><span>Carbs</span><strong><b id="resultCarbs"></b> g</strong></div><div class="result-macro"><span>Fat</span><strong><b id="resultFat"></b> g</strong></div><div class="result-macro"><span>Fiber</span><strong><b id="resultFiber"></b> g</strong></div></div>
+        <label class="meal-category-field">Meal type<select id="mealType"><option value="Meal" selected>Meal</option><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select></label>
+        <button id="addMealButton" class="primary-button" type="button">Add to today</button>
+      </div>
+      <p class="disclaimer"><strong>Nutrition estimate:</strong> Values are approximate and may vary with portions and preparation.</p>
+    </section>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="loadingCover" class="loading-cover"><div><span class="spinner"></span>Loading your Plate...</div></div>
+
+  <div id="goalsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="goalsTitle">
+    <section class="upload-modal goals-modal">
+      <div class="modal-header"><div><h2 id="goalsTitle">Your daily targets</h2><p>Adjust these personal targets any time.</p></div><button id="closeGoalsButton" class="icon-button" type="button" aria-label="Close targets">×</button></div>
+      <form id="goalsForm">
+        <div class="goal-grid">
+          <label class="goal-field">Calories (kcal)<input name="calories" type="number" min="1" max="10000" step="1" required></label>
+          <label class="goal-field">Protein (g)<input name="protein" type="number" min="1" max="1000" step="1" required></label>
+          <label class="goal-field">Carbohydrates (g)<input name="carbs" type="number" min="1" max="2000" step="1" required></label>
+          <label class="goal-field">Fat (g)<input name="fat" type="number" min="1" max="1000" step="1" required></label>
+          <label class="goal-field">Fiber (g)<input name="fiber" type="number" min="1" max="500" step="1" required></label>
+        </div>
+        <p id="goalsStatus" class="status-line" aria-live="polite"></p>
+        <div class="goal-actions"><button id="cancelGoalsButton" class="text-button" type="button">Cancel</button><button id="saveGoalsButton" class="primary-button" type="submit">Save targets</button></div>
+      </form>
+    </section>
+  </div>
+
+  <script src="/agents/food_agent/portionEstimation.js"></script>
+  <script src="/agents/food_agent/foodIdentification.js"></script>
+  <script src="/agents/food_agent/foodAgent.browser.js"></script>
+  <script src="/agents/health_agent/nutritionGoals.js"></script>
+  <script src="/agents/health_agent/nutritionTracker.js"></script>
+  <script src="/agents/health_agent/nutritionInsights.js"></script>
+  <script src="/agents/health_agent/healthAgent.js"></script>
+  <script src="/agents/lifestyle_agent/userPreferences.js"></script>
+  <script src="/agents/lifestyle_agent/mealRecommendations.js"></script>
+  <script src="/agents/lifestyle_agent/mealPlanner.js"></script>
+  <script src="/agents/lifestyle_agent/foodAlternatives.js"></script>
+  <script src="/agents/lifestyle_agent/lifestyleInsights.js"></script>
+  <script src="/agents/lifestyle_agent/lifestyleAgent.js"></script>
+  <script src="/agents/orchestrator/plateOrchestrator.js"></script>
+  <script>
+    const MEALS_KEY = "plate.meals.v1";
+    const GOALS_KEY = "plate.goals.v1";
+    const $ = (id) => document.getElementById(id);
+    const state = {
+      user: null,
+      meals: [],
+      goals: PlateOrchestrator.run("default_nutrition_goals"),
+      lifestylePreferences: PlateLifestylePreferences.normalizePreferences(),
+      selectedFile: null,
+      selectedPreviewUrl: null,
+      uploadedPhotoPath: null,
+      analysis: null,
+      chat: [],
+      busy: false,
+      lifestyleBusy: false,
+      weekOffset: 0
+    };
+
+    function localDateKey(date = new Date()) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+    }
+
+    function showToast(message, isError = false) {
+      const toast = $("toast");
+      toast.textContent = message;
+      toast.classList.toggle("error", isError);
+      toast.classList.add("show");
+      clearTimeout(showToast.timeout);
+      showToast.timeout = setTimeout(() => toast.classList.remove("show"), 3600);
+    }
+
+    function setBusy(busy, label) {
+      state.busy = busy;
+      $("analyzeButton").disabled = busy || (!state.selectedFile && !state.uploadedPhotoPath);
+      $("analyzeButton").innerHTML = busy
+        ? `<span class="spinner"></span>${escapeHTML(label || "Working...")}`
+        : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 3.5c.7 4.2 2.3 5.8 6.5 6.5-4.2.7-5.8 2.3-6.5 6.5-.7-4.2-2.3-5.8-6.5-6.5 4.2-.7 5.8-2.3 6.5-6.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> Analyze photo';
+      $("addMealButton").disabled = busy;
+    }
+
+    function setSignedIn(user) {
+      state.user = user;
+      $("authView").style.display = "none";
+      $("appShell").classList.add("visible");
+      window.platePortraitRequested = true;
+      window.startPlatePortrait?.();
+      const name = user?.username || user?.name || "Your account";
+      $("userName").textContent = name;
+      $("userAvatar").textContent = name.slice(0, 1).toUpperCase();
+      if (user?.profile_picture) {
+        $("userAvatar").innerHTML = `<img src="${escapeHTML(user.profile_picture)}" alt="">`;
+      }
+    }
+
+    function setSignedOut() {
+      state.user = null;
+      window.platePortraitRequested = false;
+      window.stopPlatePortrait?.();
+      $("appShell").classList.remove("visible");
+      $("authView").style.display = "grid";
+    }
+
+    function localMeals() {
+      const today = localDateKey();
+      return state.meals.filter((meal) => meal.date === today).sort((a, b) => b.createdAt - a.createdAt);
+    }
+
+    function totalsFor(meals) {
+      return PlateNutritionTracker.summarizeMeals(meals).totals;
+    }
+
+    function mealSourceLabel(meal) {
+      if (meal.fdcId && meal.matchedFoodName) return "USDA FoodData Central";
+      if (["USDA FoodData Central", "AI estimate"].includes(meal.nutritionSource)) return meal.nutritionSource;
+      return "Source not recorded";
+    }
+
+    function mealNutritionNote(meal) {
+      return ({
+        no_match: "No reliable USDA match",
+        ambiguous_match: "USDA match was uncertain",
+        missing_nutrients: "USDA nutrient data was incomplete",
+        unsupported_nutrient_units: "USDA nutrient units were unsupported",
+        unsupported_nutrient_basis: "USDA nutrient basis was unsupported",
+        usda_unavailable: "USDA lookup was unavailable",
+        incomplete_usda_response: "USDA returned incomplete nutrition data"
+      })[meal.nutritionNote] || "";
+    }
+
+    function renderMeals() {
+      const meals = localMeals();
+      const totals = totalsFor(meals);
+      const goals = PlateOrchestrator.run("normalize_nutrition_goals", { goals: state.goals });
+      $("totalCalories").textContent = Math.round(totals.calories).toLocaleString();
+      $("sideCalories").textContent = Math.round(totals.calories).toLocaleString();
+      $("sideCaloriesGoal").textContent = Math.round(goals.calories).toLocaleString();
+      const caloriesRemaining = Math.round(goals.calories - totals.calories);
+      $("remainingCalories").textContent = caloriesRemaining >= 0 ? `${caloriesRemaining.toLocaleString()} kcal left` : `${Math.abs(caloriesRemaining).toLocaleString()} kcal over target`;
+      const percent = Math.min(100, Math.round(totals.calories / goals.calories * 100));
+      $("ringPercent").textContent = `${percent}%`;
+      $("calorieRing").style.strokeDashoffset = String(339.292 * (1 - percent / 100));
+      $("sideProgress").style.width = `${percent}%`;
+      $("calorieRingWrap").setAttribute("aria-label", `${Math.round(totals.calories)} of ${Math.round(goals.calories)} daily calories`);
+      ["protein", "carbs", "fat", "fiber"].forEach((name) => {
+        const guide = goals[name];
+        const amount = Math.round(totals[name]);
+        $(`${name}Total`).textContent = amount;
+        $(`${name}Goal`).textContent = Math.round(guide);
+        $(`${name}Fill`).style.width = `${Math.min(100, amount / guide * 100)}%`;
+      });
+      $("mealCount").textContent = meals.length ? `${meals.length} ${meals.length === 1 ? "meal" : "meals"} logged today` : "No meals logged yet";
+      $("emptyMeals").style.display = meals.length ? "none" : "grid";
+      $("mealList").innerHTML = meals.map((meal) => `
+        <article class="meal-card">
+          ${meal.photoUrl
+            ? `<img class="meal-image" src="${escapeHTML(meal.photoUrl)}" alt="${escapeHTML(meal.name)}">`
+            : '<div class="meal-image meal-image-placeholder"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="m4 17 5-4 3 2 3.5-4 4.5 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>'}
+          <div><div class="meal-name">${escapeHTML(meal.name)}</div><div class="meal-meta">${meal.mealType ? `${escapeHTML(meal.mealType)} · ` : ""}${escapeHTML(new Date(meal.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }))}${meal.estimatedWeightG ? ` · ${Math.round(meal.estimatedWeightG)}g` : ""} · ${escapeHTML(mealSourceLabel(meal))}${mealNutritionNote(meal) ? ` · ${escapeHTML(mealNutritionNote(meal))}` : ""}</div><div class="meal-macros">P ${Math.round(meal.protein)}g &nbsp; C ${Math.round(meal.carbs)}g &nbsp; F ${Math.round(meal.fat)}g &nbsp; Fiber ${Math.round(Number(meal.fiber) || 0)}g${meal.matchedFoodName ? `<br>USDA match: ${escapeHTML(meal.matchedFoodName)}` : ""}</div>${meal.estimatedWeightG && mealSourceLabel(meal) !== "USDA FoodData Central" ? `<button class="text-button meal-recheck" type="button" data-recheck-usda="${escapeHTML(meal.id)}">Check USDA</button>` : ""}</div>
+          <div class="meal-calories">${Math.round(meal.calories)}<span>kcal</span></div>
+        </article>`).join("");
+      const snapshot = PlateOrchestrator.run("build_health_snapshot", { meals: state.meals, goals, today: localDateKey() });
+      $("healthInsights").innerHTML = snapshot.insights.map((insight) => `<li>${escapeHTML(insight)}</li>`).join("");
+      $("weeklySummary").textContent = snapshot.weeklyDescription;
+      const weekEnd = PlateNutritionTracker.shiftDateKey(localDateKey(), state.weekOffset * 7);
+      const weekSnapshot = PlateOrchestrator.run("build_health_snapshot", { meals: state.meals, goals, today: weekEnd });
+      $("weeklySummary").textContent = weekSnapshot.weeklyDescription;
+      const loggedDays = new Map(weekSnapshot.weekly.loggedDays.map((day) => [day.date, day]));
+      const dayKeys = Array.from({ length: 7 }, (_, index) => PlateNutritionTracker.shiftDateKey(weekEnd, index - 6));
+      const maxCalories = Math.max(1, ...dayKeys.map((key) => loggedDays.get(key)?.totals.calories || 0));
+      $("weekChart").innerHTML = dayKeys.map((key) => {
+        const day = loggedDays.get(key);
+        const amount = day ? Math.round(day.totals.calories) : null;
+        const height = amount === null ? 0 : Math.max(3, Math.round(amount / maxCalories * 100));
+        const label = new Date(`${key}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" });
+        return `<div class="week-day${key === localDateKey() ? " today" : ""}" aria-label="${escapeHTML(new Date(`${key}T12:00:00`).toLocaleDateString())}: ${amount === null ? "no logged meals" : `${amount} calories`}"><div class="week-bar-track" title="${amount === null ? "No logged meals" : `${amount.toLocaleString()} kcal`}"><div class="week-bar" style="height:${height}%"></div></div><span>${escapeHTML(label)}</span></div>`;
+      }).join("");
+      const rangeStart = dayKeys[0];
+      const formatRangeDate = (key) => new Date(`${key}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      $("weekRange").textContent = `${formatRangeDate(rangeStart)} – ${formatRangeDate(weekEnd)}`;
+      $("weekNext").disabled = state.weekOffset >= 0;
+      const context = meals.length
+        ? `${meals.length} meal${meals.length === 1 ? "" : "s"} logged today · ${Math.round(totals.calories)} of ${Math.round(goals.calories)} kcal · ${Math.round(snapshot.progress.protein.percent)}% of protein target`
+        : "No meals are logged today yet.";
+      $("chatContext").textContent = context;
+      renderLifestyleInsights();
+      $("dateText").textContent = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+      const hour = new Date().getHours();
+      $("greeting").textContent = hour < 12 ? "A fresh start." : hour < 17 ? "A moment for you." : "A softer close.";
+    }
+
+    async function renderLifestyleInsights() {
+      try {
+        const result = await PlateOrchestrator.run("lifestyle_insights", { meals: state.meals, goals: state.goals, today: localDateKey() });
+        $("lifestyleInsights").innerHTML = result.insights.map((item) => `<li>${escapeHTML(item)}</li>`).join("");
+      } catch (error) {
+        $("lifestyleInsights").innerHTML = `<li>${escapeHTML(error?.message || "Lifestyle patterns are unavailable right now.")}</li>`;
+      }
+    }
+
+    function renderLifestylePreferences() {
+      const form = $("lifestylePreferencesForm");
+      const preferences = PlateLifestylePreferences.normalizePreferences(state.lifestylePreferences);
+      form.elements.dietType.value = preferences.dietType;
+      for (const key of ["allergies", "dislikes", "cuisines", "restrictions"]) form.elements[key].value = preferences[key].join(", ");
+      form.elements.planningNotes.value = preferences.planningNotes;
+    }
+
+    async function loadLifestylePreferences() {
+      state.lifestylePreferences = await PlateOrchestrator.run("lifestyle_get_preferences", { puter });
+      renderLifestylePreferences();
+    }
+
+    function renderLifestyleResults(result) {
+      $("lifestyleResults").innerHTML = result.meals.map((meal) => `
+        <article class="lifestyle-result">
+          <span class="estimate-badge">${meal.nutritionSource === "USDA FoodData Central" ? "USDA FOODDATA CENTRAL · SCALED TO ESTIMATED PORTION" : "AI NUTRITION ESTIMATE · NOT USDA VERIFIED"}</span>
+          <h4>${escapeHTML(meal.name)}</h4>
+          <p><strong>${escapeHTML(meal.mealType)}</strong>${meal.date ? ` · ${escapeHTML(meal.date)}` : ""}</p>
+          <p>${escapeHTML(meal.foods.join(" · "))}</p>
+          <p><strong>Suggested portions:</strong> ${escapeHTML(meal.portions.join(" · "))}</p>
+          <div class="lifestyle-nutrients"><span>${Math.round(meal.nutrition.calories)} kcal</span><span>${Math.round(meal.nutrition.protein)}g protein</span><span>${Math.round(meal.nutrition.carbs)}g carbs</span><span>${Math.round(meal.nutrition.fat)}g fat</span><span>${Math.round(meal.nutrition.fiber)}g fiber</span></div>
+          <p>${escapeHTML(meal.explanation)}</p>
+          ${meal.matchedFoodName ? `<p>USDA match: ${escapeHTML(meal.matchedFoodName)}</p>` : meal.nutritionNote ? `<p>USDA lookup: ${escapeHTML(mealNutritionNote({ nutritionNote: meal.nutritionNote }) || "No reliable match; showing the AI estimate.")}</p>` : ""}
+          <button class="text-button" type="button" data-lifestyle-alternative="${escapeHTML(meal.name)}">Find alternatives</button>
+        </article>`).join("");
+    }
+
+    async function runLifestyle(workflow) {
+      if (state.lifestyleBusy) return;
+      const status = $("lifestyleStatus");
+      const results = $("lifestyleResults");
+      const request = workflow === "lifestyle_recommend"
+        ? `Suggest ${$("lifestyleMealType").value} meal ideas.`
+        : workflow === "lifestyle_plan" ? $("lifestylePlanRequest").value.trim() || "Create a practical meal plan."
+        : `Suggest alternatives to ${$("lifestyleAlternativeInput").value.trim()}.`;
+      const mealName = $("lifestyleAlternativeInput").value.trim();
+      if (workflow === "lifestyle_alternatives" && !mealName) {
+        status.textContent = "Enter a meal or food to find alternatives.";
+        status.classList.add("error");
+        return;
+      }
+      status.classList.remove("error");
+      state.lifestyleBusy = true;
+      document.querySelectorAll("#lifestyle .lifestyle-tool button").forEach((button) => { button.disabled = true; });
+      status.textContent = workflow === "lifestyle_plan" ? "Creating a meal plan…" : workflow === "lifestyle_alternatives" ? "Finding suitable alternatives…" : "Preparing meal ideas…";
+      results.replaceChildren();
+      try {
+        const result = await PlateOrchestrator.run(workflow, {
+          puter, meals: state.meals, goals: state.goals, today: localDateKey(),
+          preferences: state.lifestylePreferences, request, mealName,
+          mealType: $("lifestyleMealType").value, period: $("lifestylePlanPeriod").value
+        });
+        renderLifestyleResults(result);
+        status.textContent = `${result.meals.length} suggestion${result.meals.length === 1 ? "" : "s"} ready. Suggestions are not saved as eaten meals.`;
+      } catch (error) {
+        console.error("Lifestyle Agent request failed:", error);
+        status.textContent = error?.message || "The Lifestyle Agent could not create suggestions. Please try again.";
+        status.classList.add("error");
+      } finally {
+        state.lifestyleBusy = false;
+        document.querySelectorAll("#lifestyle .lifestyle-tool button").forEach((button) => { button.disabled = false; });
+      }
+    }
+
+    async function loadMeals() {
+      const stored = await puter.kv.get(MEALS_KEY);
+      if (stored !== null && !Array.isArray(stored)) throw new Error("Saved meal data has an unexpected format.");
+      state.meals = Array.isArray(stored) ? stored.filter((meal) => meal && typeof meal === "object" && meal.id && meal.photoPath) : [];
+      let photoFailure = false;
+      await Promise.all(state.meals.map(async (meal) => {
+        try {
+          meal.photoUrl = await puter.fs.getReadURL(meal.photoPath);
+        } catch (error) {
+          console.error("Could not load a meal photo:", error);
+          photoFailure = true;
+          meal.photoUrl = null;
+        }
+      }));
+      renderMeals();
+      if (photoFailure) showToast("Some saved photos could not be loaded. Your meal details are still available.", true);
+    }
+
+    async function loadGoals() {
+      const stored = await puter.kv.get(GOALS_KEY);
+      state.goals = PlateOrchestrator.run("normalize_nutrition_goals", { goals: stored });
+    }
+
+    async function loadAccountData() {
+      const results = await Promise.allSettled([loadMeals(), loadGoals(), loadLifestylePreferences()]);
+      if (results[0].status === "rejected") throw results[0].reason;
+      if (results[1].status === "rejected") {
+        state.goals = PlateOrchestrator.run("default_nutrition_goals");
+        showToast("Could not load your saved targets. Showing defaults for this session.", true);
+      }
+      if (results[2].status === "rejected") {
+        state.lifestylePreferences = PlateLifestylePreferences.normalizePreferences();
+        renderLifestylePreferences();
+        showToast("Could not load your Lifestyle preferences. Defaults are shown for this session.", true);
+      }
+      renderMeals();
+    }
+
+    function openGoals() {
+      if (!state.user) return;
+      const form = $("goalsForm");
+      for (const [key, value] of Object.entries(state.goals)) form.elements[key].value = value;
+      $("goalsStatus").textContent = "";
+      $("goalsModal").classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeGoals() {
+      $("goalsModal").classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    async function saveGoals(event) {
+      event.preventDefault();
+      if (!state.user) return;
+      const form = $("goalsForm");
+      const button = $("saveGoalsButton");
+      button.disabled = true;
+      $("goalsStatus").classList.remove("error");
+      try {
+        const nextGoals = PlateOrchestrator.run("validate_nutrition_goals", { goals: Object.fromEntries(["calories", "protein", "carbs", "fat", "fiber"].map((key) => [key, form.elements[key].value])) });
+        await puter.kv.set(GOALS_KEY, nextGoals);
+        state.goals = nextGoals;
+        renderMeals();
+        closeGoals();
+        showToast("Your daily targets are saved to your account.");
+      } catch (error) {
+        $("goalsStatus").textContent = error?.message || "Could not save your targets. Please try again.";
+        $("goalsStatus").classList.add("error");
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function openUpload() {
+      $("uploadModal").classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeUpload() {
+      if (state.busy) return;
+      $("uploadModal").classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    function resetUpload() {
+      if (state.selectedPreviewUrl) URL.revokeObjectURL(state.selectedPreviewUrl);
+      state.selectedFile = null;
+      state.selectedPreviewUrl = null;
+      state.uploadedPhotoPath = null;
+      state.analysis = null;
+      $("photoInput").value = "";
+      $("photoPreview").hidden = true;
+      $("photoPreview").removeAttribute("src");
+      $("dropPrompt").hidden = false;
+      $("dropzone").classList.remove("has-image");
+      $("fileHint").textContent = "Choose a photo to get started";
+      $("uploadStatus").textContent = "";
+      $("uploadStatus").classList.remove("error");
+      $("resultCard").classList.remove("visible");
+      $("analyzeButton").disabled = true;
+      setBusy(false);
+    }
+
+    function selectPhoto(file) {
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        $("uploadStatus").textContent = "Please choose an image file.";
+        $("uploadStatus").classList.add("error");
+        return;
+      }
+      if (file.size > 15 * 1024 * 1024) {
+        $("uploadStatus").textContent = "This photo is larger than 15 MB. Choose a smaller image.";
+        $("uploadStatus").classList.add("error");
+        return;
+      }
+      if (state.selectedPreviewUrl) URL.revokeObjectURL(state.selectedPreviewUrl);
+      state.selectedFile = file;
+      state.uploadedPhotoPath = null;
+      state.analysis = null;
+      state.selectedPreviewUrl = URL.createObjectURL(file);
+      $("photoPreview").src = state.selectedPreviewUrl;
+      $("photoPreview").hidden = false;
+      $("dropPrompt").hidden = true;
+      $("dropzone").classList.add("has-image");
+      $("fileHint").textContent = file.name;
+      $("uploadStatus").textContent = "";
+      $("uploadStatus").classList.remove("error");
+      $("resultCard").classList.remove("visible");
+      $("analyzeButton").disabled = false;
+    }
+
+    async function analyzePhoto() {
+      if (state.busy) return;
+      if (!state.selectedFile && !state.uploadedPhotoPath) return;
+      $("uploadStatus").classList.remove("error");
+      $("resultCard").classList.remove("visible");
+      try {
+        setBusy(true, "Saving photo...");
+        if (!state.uploadedPhotoPath) {
+          const safeName = state.selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-90) || "meal-photo.jpg";
+          const saved = await puter.fs.write(`meal-photos/${Date.now()}-${safeName}`, state.selectedFile, { createMissingParents: true });
+          state.uploadedPhotoPath = saved.path;
+        }
+        setBusy(true, "Estimating...");
+        $("uploadStatus").textContent = "Photo saved to your Puter drive. Estimating nutrition...";
+        state.analysis = await PlateOrchestrator.run("analyze_food_photo", { puter, file: state.selectedFile });
+        $("resultName").value = state.analysis.name;
+        $("resultCalories").textContent = Math.round(state.analysis.calories).toLocaleString();
+        $("resultProtein").textContent = Math.round(state.analysis.protein);
+        $("resultCarbs").textContent = Math.round(state.analysis.carbs);
+        $("resultFat").textContent = Math.round(state.analysis.fat);
+        $("resultFiber").textContent = Math.round(state.analysis.fiber);
+        const confidenceLabel = state.analysis.confidence >= 0.8 ? "High" : state.analysis.confidence >= 0.55 ? "Medium" : "Low";
+        const candidateNote = state.analysis.candidates.length
+          ? `<br>Possible USDA records: ${state.analysis.candidates.slice(0, 3).map((candidate) => escapeHTML(candidate.description)).join(" · ")}` : "";
+        const sourceNote = state.analysis.source === "AI estimate" && state.analysis.fallbackReason
+          ? `<br><strong>USDA lookup:</strong> ${escapeHTML(mealNutritionNote({ nutritionNote: state.analysis.fallbackReason }) || "No reliable USDA match")}` : "";
+        $("resultMatch").innerHTML = `<strong>Portion:</strong> ${Math.round(state.analysis.estimated_weight_g)} g · <strong>Source:</strong> ${escapeHTML(state.analysis.source)}${state.analysis.matchedFoodName ? `<br><strong>USDA match:</strong> ${escapeHTML(state.analysis.matchedFoodName)}` : ""}<br><strong>Identification confidence:</strong> ${confidenceLabel} (${Math.round(state.analysis.confidence * 100)}%)${sourceNote}${candidateNote}`;
+        $("resultCard").classList.add("visible");
+        $("uploadStatus").textContent = state.analysis.source === "USDA FoodData Central"
+          ? "USDA nutrients matched and scaled to the estimated serving. Review before adding."
+          : "No reliable USDA match; showing the clearly labelled AI estimate. Review before adding.";
+        $("analyzeButton").disabled = true;
+      } catch (error) {
+        console.error("Meal analysis failed:", error);
+        $("uploadStatus").textContent = error?.message || "Could not analyze the photo. Please try again.";
+        $("uploadStatus").classList.add("error");
+        showToast(error?.message || "Could not analyze the photo.", true);
+      } finally {
+        state.busy = false;
+        $("addMealButton").disabled = !state.analysis;
+        $("analyzeButton").disabled = !state.selectedFile && !state.uploadedPhotoPath || Boolean(state.analysis);
+        $("analyzeButton").innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 3.5c.7 4.2 2.3 5.8 6.5 6.5-4.2.7-5.8 2.3-6.5 6.5-.7-4.2-2.3-5.8-6.5-6.5 4.2-.7 5.8 2.3 6.5-6.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> Analyze photo';
+      }
+    }
+
+    async function addMeal() {
+      if (!state.analysis || !state.uploadedPhotoPath || state.busy) return;
+      setBusy(true, "Saving...");
+      $("addMealButton").textContent = "Saving to your meals...";
+      try {
+        const record = {
+          id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          date: localDateKey(),
+          createdAt: Date.now(),
+          photoPath: state.uploadedPhotoPath,
+          name: $("resultName").value.trim() || state.analysis.name,
+          mealType: $("mealType").value,
+          calories: state.analysis.calories,
+          protein: state.analysis.protein,
+          carbs: state.analysis.carbs,
+          fat: state.analysis.fat,
+          fiber: state.analysis.fiber,
+          nutritionSource: state.analysis.source,
+          matchedFoodName: state.analysis.matchedFoodName,
+          fdcId: state.analysis.fdcId,
+          nutritionNote: state.analysis.fallbackReason,
+          searchQuery: state.analysis.search_query,
+          category: state.analysis.category,
+          preparation: state.analysis.preparation,
+          foodType: state.analysis.food_type,
+          ingredients: state.analysis.ingredients,
+          estimatedWeightG: state.analysis.estimated_weight_g,
+          confidence: state.analysis.confidence
+        };
+        const updated = [record, ...state.meals];
+        await puter.kv.set(MEALS_KEY, updated);
+        state.meals = updated;
+        let photoWarning = false;
+        try {
+          record.photoUrl = await puter.fs.getReadURL(record.photoPath);
+        } catch (error) {
+          console.error("Meal saved, but its photo preview could not be loaded:", error);
+          photoWarning = true;
+          record.photoUrl = null;
+        }
+        renderMeals();
+        resetUpload();
+        closeUpload();
+        showToast(photoWarning ? "Meal saved, but its photo preview could not be loaded." : "Meal added to today.", photoWarning);
+      } catch (error) {
+        console.error("Could not save meal:", error);
+        showToast(error?.message || "Could not save your meal. Please try again.", true);
+        $("uploadStatus").textContent = `Your meal wasn't added: ${error?.message || "storage error"}`;
+        $("uploadStatus").classList.add("error");
+      } finally {
+        state.busy = false;
+        $("addMealButton").disabled = false;
+        $("addMealButton").textContent = "Add to today";
+        $("analyzeButton").disabled = !state.selectedFile || Boolean(state.analysis);
+      }
+    }
+
+    function addChatBubble(text, role) {
+      const bubble = document.createElement("div");
+      bubble.className = `chat-bubble${role === "user" ? " user" : ""}`;
+      bubble.textContent = text;
+      $("chatMessages").appendChild(bubble);
+      $("chatMessages").scrollTop = $("chatMessages").scrollHeight;
+      return bubble;
+    }
+
+    async function sendChat(event) {
+      event.preventDefault();
+      const input = $("chatInput");
+      const message = input.value.trim();
+      if (!message || state.busy) return;
+      input.value = "";
+      addChatBubble(message, "user");
+      state.chat.push({ role: "user", content: message });
+      const pending = addChatBubble("Thinking...", "assistant");
+      try {
+        const answer = await PlateOrchestrator.run("ask_plate_assistant", {
+          puter, meals: state.meals, goals: state.goals, today: localDateKey(), history: state.chat,
+          preferences: state.lifestylePreferences, message
+        });
+        if (!answer) throw new Error("Plate AI returned an empty response.");
+        pending.textContent = answer;
+        state.chat.push({ role: "assistant", content: answer });
+      } catch (error) {
+        console.error("Nutrition chat failed:", error);
+        pending.textContent = "I couldn't complete that request just now. Please try again.";
+        showToast(error?.message || "Nutrition chat failed.", true);
+      }
+    }
+
+    async function initialize() {
+      $("dateText").textContent = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+      const savedTheme = localStorage.getItem("plate.theme");
+      document.documentElement.dataset.theme = savedTheme === "dark" ? "dark" : "light";
+      try {
+        if (typeof puter === "undefined") throw new Error("Puter.js did not load. Check your internet connection and refresh.");
+        if (await puter.auth.isSignedIn()) {
+          const user = await puter.auth.getUser();
+          setSignedIn(user);
+          $("loadingCover").classList.add("visible");
+          try {
+            await loadAccountData();
+          } catch (error) {
+            console.error("Could not load saved meals:", error);
+            showToast(error?.message || "Could not load saved meals.", true);
+          } finally {
+            $("loadingCover").classList.remove("visible");
+          }
+        }
+      } catch (error) {
+        console.error("Puter initialization failed:", error);
+        $("signInError").textContent = error?.message || "Could not connect to Puter.";
+        $("signInError").classList.add("visible");
+      }
+    }
+
+    $("signInButton").addEventListener("click", async () => {
+      $("signInButton").disabled = true;
+      $("signInError").classList.remove("visible");
+      try {
+        await puter.auth.signIn();
+        const user = await puter.auth.getUser();
+        setSignedIn(user);
+        $("loadingCover").classList.add("visible");
+        try {
+          await loadAccountData();
+        } catch (error) {
+          console.error("Could not load saved meals:", error);
+          showToast(error?.message || "Could not load saved meals.", true);
+        } finally {
+          $("loadingCover").classList.remove("visible");
+        }
+      } catch (error) {
+        console.error("Puter sign-in failed:", error);
+        $("signInError").textContent = error?.msg || error?.message || "Sign-in didn't complete. Please try again.";
+        $("signInError").classList.add("visible");
+      } finally {
+        $("signInButton").disabled = false;
+      }
+    });
+
+    $("signOutButton").addEventListener("click", async () => {
+      try {
+        await puter.auth.signOut();
+        setSignedOut();
+        state.meals = [];
+        state.goals = PlateOrchestrator.run("default_nutrition_goals");
+        state.lifestylePreferences = PlateLifestylePreferences.normalizePreferences();
+        state.chat = [];
+        renderLifestylePreferences();
+        renderLifestyleResults({ meals: [] });
+        renderLifestyleInsights();
+        $("chatMessages").innerHTML = '<div class="chat-bubble">Hi there! Ask me anything about your day, or just say hello. I’ll use your logged meals as context.</div>';
+      } catch (error) {
+        console.error("Puter sign-out failed:", error);
+        showToast(error?.message || "Could not sign out.", true);
+      }
+    });
+
+    function toggleTheme() {
+      const isLight = document.documentElement.dataset.theme !== "light";
+      document.documentElement.dataset.theme = isLight ? "light" : "dark";
+      localStorage.setItem("plate.theme", isLight ? "light" : "dark");
+    }
+    $("themeToggle").addEventListener("click", toggleTheme);
+    $("themeToggleTop").addEventListener("click", toggleTheme);
+    $("editGoalsButton").addEventListener("click", openGoals);
+    $("closeGoalsButton").addEventListener("click", closeGoals);
+    $("cancelGoalsButton").addEventListener("click", closeGoals);
+    $("goalsForm").addEventListener("submit", saveGoals);
+    $("goalsModal").addEventListener("click", (event) => {
+      if (event.target === $("goalsModal")) closeGoals();
+    });
+    $("mealList").addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-recheck-usda]");
+      if (!button || button.disabled) return;
+      const meal = state.meals.find((item) => item.id === button.dataset.recheckUsda);
+      if (!meal) return;
+      button.disabled = true;
+      button.textContent = "Checking USDA…";
+      try {
+        const result = await PlateOrchestrator.run("recheck_saved_meal", { meal });
+        if (!result.matched) {
+          showToast("No reliable USDA match was found. The saved estimate was kept.");
+          return;
+        }
+        const updated = state.meals.map((item) => item.id === meal.id ? {
+          ...item, ...result.nutrients, nutritionSource: result.source, fdcId: result.fdcId,
+          matchedFoodName: result.matchedFoodName, estimatedWeightG: result.estimatedWeightG, nutritionNote: null
+        } : item);
+        await puter.kv.set(MEALS_KEY, updated);
+        state.meals = updated;
+        renderMeals();
+        showToast("Saved meal updated with USDA FoodData Central values.");
+      } catch (error) {
+        showToast(error?.message || "Could not recheck this meal against USDA.", true);
+      } finally {
+        button.disabled = false;
+        if (button.isConnected) button.textContent = "Check USDA";
+      }
+    });
+    $("heroAddMealButton").addEventListener("click", openUpload);
+    $("mealAddLink").addEventListener("click", openUpload);
+    document.querySelectorAll("[data-open-upload]").forEach((button) => button.addEventListener("click", openUpload));
+    $("closeModalButton").addEventListener("click", closeUpload);
+    $("uploadModal").addEventListener("click", (event) => {
+      if (event.target === $("uploadModal")) closeUpload();
+    });
+    $("dropzone").addEventListener("click", () => $("photoInput").click());
+    $("dropzone").addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        $("photoInput").click();
+      }
+    });
+    $("photoInput").addEventListener("change", (event) => selectPhoto(event.target.files?.[0]));
+    $("dropzone").addEventListener("dragover", (event) => {
+      event.preventDefault();
+      $("dropzone").classList.add("drag-over");
+    });
+    $("dropzone").addEventListener("dragleave", () => $("dropzone").classList.remove("drag-over"));
+    $("dropzone").addEventListener("drop", (event) => {
+      event.preventDefault();
+      $("dropzone").classList.remove("drag-over");
+      selectPhoto(event.dataTransfer.files?.[0]);
+    });
+    $("analyzeButton").addEventListener("click", analyzePhoto);
+    $("addMealButton").addEventListener("click", addMeal);
+    $("chatForm").addEventListener("submit", sendChat);
+    $("lifestyleRecommendButton").addEventListener("click", () => runLifestyle("lifestyle_recommend"));
+    $("lifestylePlanButton").addEventListener("click", () => runLifestyle("lifestyle_plan"));
+    $("lifestyleAlternativeButton").addEventListener("click", () => runLifestyle("lifestyle_alternatives"));
+    $("lifestyleResults").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-lifestyle-alternative]");
+      if (!button) return;
+      $("lifestyleAlternativeInput").value = button.dataset.lifestyleAlternative;
+      runLifestyle("lifestyle_alternatives");
+    });
+    $("lifestylePreferencesForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const button = $("savePreferencesButton");
+      const status = $("preferencesStatus");
+      button.disabled = true;
+      status.textContent = "Saving to your Puter account…";
+      try {
+        const values = Object.fromEntries(new FormData(form).entries());
+        state.lifestylePreferences = await PlateOrchestrator.run("lifestyle_save_preferences", { puter, preferences: values });
+        renderLifestylePreferences();
+        status.textContent = "Preferences saved to this Puter account.";
+      } catch (error) {
+        console.error("Could not save Lifestyle preferences:", error);
+        status.textContent = error?.message || "Could not save preferences.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+    document.querySelectorAll(".nav-link, .mobile-nav a").forEach((link) => {
+      link.addEventListener("click", () => {
+        document.querySelectorAll(".nav-link, .mobile-nav a").forEach((item) => item.classList.remove("active"));
+        document.querySelectorAll(`a[href="${link.getAttribute("href")}"]`).forEach((item) => item.classList.add("active"));
+      });
+    });
+    $("weekPrevious").addEventListener("click", () => { state.weekOffset -= 1; renderMeals(); });
+    $("weekNext").addEventListener("click", () => { if (state.weekOffset < 0) state.weekOffset += 1; renderMeals(); });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        if ($("goalsModal").classList.contains("open")) closeGoals();
+        else closeUpload();
+      }
+    });
+
+    initialize();
+  </script>
+  <script type="module">
+    try {
+      const THREE = await import("three");
+      const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+      const { MeshSurfaceSampler } = await import("three/addons/math/MeshSurfaceSampler.js");
+
+      const MODEL_URL = "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261115_071021_742152ba-5554-4270-9dc5-286bcff36a1a.glb";
+      const DOT_COUNT = 66000;
+      const hero = document.getElementById("portraitHero");
+      const canvas = document.getElementById("portraitCanvas");
+      const loaderElement = document.getElementById("portraitLoader");
+      const loaderGroup = document.getElementById("loaderDots");
+      const loaderCount = document.getElementById("portraitLoaderCount");
+      const loaderLabel = document.getElementById("portraitLoaderLabel");
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const clock = new THREE.Clock();
+      const cursor = new THREE.Vector2();
+      const raycaster = new THREE.Raycaster();
+      const pointerPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -2.6);
+      const pointerHit = new THREE.Vector3();
+      const targetLight = new THREE.Vector3(-1.4, 1.2, 1.6);
+      const currentLight = targetLight.clone();
+      const currentHead = new THREE.Vector2();
+      const targetHead = new THREE.Vector2();
+      let renderer;
+      let scene;
+      let camera;
+      let portraitMaterial;
+      let dustMaterial;
+      let portraitPoints;
+      let dustPoints;
+      let resizeObserver;
+      let running = false;
+      let loading = false;
+      let loaded = false;
+      let pointerActive = false;
+      let lastPointerTime = 0;
+      let frameTime = 0;
+      let ringCenter = new THREE.Vector3();
+
+      for (let index = 0; index < 96; index += 1) {
+        const angle = (index / 96) * Math.PI * 2 - Math.PI / 2;
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("cx", (92 * Math.cos(angle)).toFixed(2));
+        circle.setAttribute("cy", (92 * Math.sin(angle)).toFixed(2));
+        circle.setAttribute("r", "1.6");
+        circle.dataset.on = "false";
+        loaderGroup.appendChild(circle);
+      }
+
+      function setProgress(value, message) {
+        const progress = Math.max(0, Math.min(1, value));
+        const percent = Math.round(progress * 100);
+        loaderElement.setAttribute("aria-valuenow", String(percent));
+        loaderCount.textContent = String(percent).padStart(3, "0");
+        if (message) loaderLabel.textContent = message;
+        [...loaderGroup.children].forEach((circle, index) => {
+          const lit = index / 96 < progress;
+          circle.dataset.on = String(lit);
+          circle.setAttribute("r", lit ? "2.2" : "1.6");
+        });
+      }
+
+      function showFailure(error) {
+        console.error("Could not load the portrait:", error);
+        loaderElement.dataset.error = "true";
+        loaderElement.setAttribute("aria-label", "Portrait could not load");
+        loaderCount.textContent = "Could not load";
+        loaderLabel.textContent = "Refresh to try again";
+        hero.dataset.phase = "error";
+      }
+
+      function createRenderer() {
+        renderer = new THREE.WebGLRenderer({
+          canvas,
+          antialias: false,
+          powerPreference: "high-performance",
+          alpha: false
+        });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setClearColor(0x0f110d, 1);
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+        scene.add(camera);
+        resizeObserver = new ResizeObserver(resize);
+        resizeObserver.observe(hero);
+        window.addEventListener("resize", resize);
+        hero.addEventListener("pointermove", onPointerMove);
+        hero.addEventListener("pointerdown", onPointerMove);
+        hero.addEventListener("pointerleave", () => { pointerActive = false; });
+        resize();
+      }
+
+      function resize() {
+        if (!renderer || !camera) return;
+        const bounds = hero.getBoundingClientRect();
+        if (!bounds.width || !bounds.height) return;
+        const aspect = bounds.width / bounds.height;
+        const fovHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+        const targetX = bounds.width < 600 ? 0 : -1.25;
+        const targetY = bounds.width < 600 ? 0.45 : -0.62;
+        const distance = Math.max(5.8 / (2 * fovHalf), 5.2 / (2 * fovHalf * aspect));
+        camera.aspect = aspect;
+        camera.position.set(targetX, targetY, distance);
+        camera.lookAt(targetX, targetY, 0);
+        camera.updateProjectionMatrix();
+        renderer.setSize(bounds.width, bounds.height, false);
+        ringCenter.set(targetX, targetY, 0);
+        if (portraitMaterial) {
+          portraitMaterial.uniforms.uRingCenter.value.copy(ringCenter);
+          portraitMaterial.uniforms.uRingRadius.value = 92 * (2 * distance * fovHalf / bounds.height);
+          portraitMaterial.uniforms.uDpr.value = renderer.getPixelRatio();
+        }
+        if (dustMaterial) dustMaterial.uniforms.uDpr.value = renderer.getPixelRatio();
+      }
+
+      function onPointerMove(event) {
+        const bounds = hero.getBoundingClientRect();
+        cursor.set(
+          ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+          -((event.clientY - bounds.top) / bounds.height) * 2 + 1
+        );
+        raycaster.setFromCamera(cursor, camera);
+        if (raycaster.ray.intersectPlane(pointerPlane, pointerHit)) {
+          targetLight.copy(pointerHit);
+          pointerActive = true;
+          lastPointerTime = clock.elapsedTime;
+          targetHead.set(cursor.x * 0.18, cursor.y * 0.1);
+        }
+      }
+
+      function createPortraitGeometry(gltf) {
+        let sourceMesh = null;
+        gltf.scene.updateMatrixWorld(true);
+        gltf.scene.traverse((object) => {
+          if (!sourceMesh && object.isMesh) sourceMesh = object;
+        });
+        if (!sourceMesh) throw new Error("The portrait file contains no mesh.");
+
+        const geometry = sourceMesh.geometry.clone();
+        geometry.applyMatrix4(sourceMesh.matrixWorld);
+        geometry.scale(2.8, 2.8, 2.8);
+        geometry.translate(0, -0.68, 0);
+        if (!geometry.attributes.normal) geometry.computeVertexNormals();
+
+        const sampler = new MeshSurfaceSampler(new THREE.Mesh(geometry)).build();
+        const bustCount = 63000;
+        const positions = new Float32Array(DOT_COUNT * 3);
+        const normals = new Float32Array(DOT_COUNT * 3);
+        const randomness = new Float32Array(DOT_COUNT);
+        const parts = new Float32Array(DOT_COUNT);
+        const sampledPosition = new THREE.Vector3();
+        const sampledNormal = new THREE.Vector3();
+        let seed = 8917;
+        const random = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+        let minX = Infinity;
+        let maxX = -Infinity;
+        let pointIndex = 0;
+        const pushPoint = (position, normal, part) => {
+          const offset = pointIndex * 3;
+          positions[offset] = position.x;
+          positions[offset + 1] = position.y;
+          positions[offset + 2] = position.z;
+          normals[offset] = normal.x;
+          normals[offset + 1] = normal.y;
+          normals[offset + 2] = normal.z;
+          randomness[pointIndex] = random();
+          parts[pointIndex] = part;
+          minX = Math.min(minX, position.x);
+          maxX = Math.max(maxX, position.x);
+          pointIndex += 1;
+        };
+
+        for (let index = 0; index < bustCount; index += 1) {
+          sampler.sample(sampledPosition, sampledNormal);
+          pushPoint(sampledPosition, sampledNormal, 0);
+        }
+
+        const vertexPositions = geometry.attributes.position;
+        const vertexNormals = geometry.attributes.normal;
+        const cellSize = 0.028;
+        const faceMap = new Map();
+        for (let index = 0; index < vertexPositions.count; index += 1) {
+          if (vertexNormals.getZ(index) < 0.2) continue;
+          const x = vertexPositions.getX(index);
+          const y = vertexPositions.getY(index);
+          if (Math.abs(x) > 0.9 || y < -0.12 || y > 0.58) continue;
+          const cellX = Math.round(x / cellSize);
+          const cellY = Math.round(y / cellSize);
+          const key = `${cellX},${cellY}`;
+          const z = vertexPositions.getZ(index);
+          if (z > (faceMap.get(key) ?? -Infinity)) faceMap.set(key, z);
+        }
+
+        const faceHeight = (x, y) => {
+          const cellX = Math.round(x / cellSize);
+          const cellY = Math.round(y / cellSize);
+          let height = -Infinity;
+          for (let dx = -1; dx <= 1; dx += 1) {
+            for (let dy = -1; dy <= 1; dy += 1) {
+              height = Math.max(height, faceMap.get(`${cellX + dx},${cellY + dy}`) ?? -Infinity);
+            }
+          }
+          return height;
+        };
+        const visorHalfWidth = 0.215;
+        const topEdge = (x) => 0.378 - 0.022 * (x / visorHalfWidth) ** 2;
+        const lowerEdge = (x) => 0.282 + 0.032 * Math.exp(-((x / 0.034) ** 2)) + 0.026 * (x / visorHalfWidth) ** 4;
+        let front = -Infinity;
+        for (let x = -0.06; x <= 0.0601; x += 0.01) {
+          for (let y = 0.30; y <= 0.3601; y += 0.01) {
+            front = Math.max(front, faceHeight(x * 2.8, y * 2.8 - 0.68));
+          }
+        }
+        const clearance = 0.028 * 2.8;
+        if (!Number.isFinite(front)) front = 0.9;
+        front += clearance;
+        let wrap = Infinity;
+        for (let x = -visorHalfWidth; x <= visorHalfWidth + 0.0001; x += 0.01) {
+          if (Math.abs(x) < 0.05) continue;
+          const lower = lowerEdge(x);
+          const upper = topEdge(x);
+          let need = -Infinity;
+          for (let y = lower; y <= upper + 0.0001; y += 0.01) {
+            need = Math.max(need, faceHeight(x * 2.8, y * 2.8 - 0.68));
+          }
+          if (Number.isFinite(need)) {
+            const worldX = x * 2.8;
+            wrap = Math.min(wrap, (front - need - 0.7 * clearance) / (worldX * worldX));
+          }
+        }
+        if (!Number.isFinite(wrap)) wrap = 2.4;
+        wrap = THREE.MathUtils.clamp(wrap, 0.2, 5);
+        const visorZ = (x) => front - wrap * (x * 2.8) ** 2;
+        const frontNormal = new THREE.Vector3(0, 0, 1);
+        for (let index = 0; index < 900; index += 1) {
+          const x = (random() * 2 - 1) * visorHalfWidth;
+          const y = topEdge(x) - random() ** 2 * 0.016;
+          pushPoint(new THREE.Vector3(x * 2.8, y * 2.8 - 0.68, visorZ(x) + 0.004 * 2.8), frontNormal, 2);
+        }
+        for (let index = 0; index < 500; index += 1) {
+          const x = (random() * 2 - 1) * visorHalfWidth;
+          pushPoint(new THREE.Vector3(x * 2.8, lowerEdge(x) * 2.8 - 0.68, visorZ(x) + 0.002 * 2.8), frontNormal, 2);
+        }
+        for (let index = 0; index < 200; index += 1) {
+          const x = index % 2 ? visorHalfWidth : -visorHalfWidth;
+          const y = lowerEdge(x) + random() * (topEdge(x) - lowerEdge(x));
+          pushPoint(new THREE.Vector3(x * 2.8, y * 2.8 - 0.68, visorZ(x) + 0.002 * 2.8), frontNormal, 2);
+        }
+        for (let index = 0; index < 850; index += 1) {
+          const x = (random() * 2 - 1) * visorHalfWidth;
+          const y = lowerEdge(x) + random() * (topEdge(x) - lowerEdge(x));
+          pushPoint(new THREE.Vector3(x * 2.8, y * 2.8 - 0.68, visorZ(x)), frontNormal, 3);
+        }
+        for (let index = 0; index < 150; index += 1) {
+          const side = index % 2 ? 1 : -1;
+          const progress = random();
+          const x = side * (visorHalfWidth + progress * 0.03);
+          const y = topEdge(side * visorHalfWidth) - 0.008;
+          pushPoint(new THREE.Vector3(x * 2.8, y * 2.8 - 0.68, visorZ(side * visorHalfWidth) - progress * 0.15 * 2.8), frontNormal, 2);
+        }
+
+        const leafCount = DOT_COUNT - pointIndex;
+        const leaves = Array.from({ length: 6 }, (_, index) => ({
+          x: 0.33 + index * 0.045,
+          y: 1.31 + index * 0.065,
+          z: 0.56 + index * 0.018,
+          angle: index % 2 ? 0.84 : 2.18,
+          length: 0.25 + random() * 0.08,
+          width: 0.075 + random() * 0.025
+        }));
+        const stemCount = Math.min(60, leafCount);
+        for (let index = 0; index < stemCount; index += 1) {
+          const progress = index / Math.max(1, stemCount - 1);
+          pushPoint(new THREE.Vector3(0.31 + progress * 0.42, 1.28 + progress * 0.42, 0.54 + progress * 0.08), frontNormal, 1);
+        }
+        for (let index = 0; index < leafCount - stemCount; index += 1) {
+          const leaf = leaves[index % leaves.length];
+          const along = random();
+          const across = (random() * 2 - 1) * Math.sin(Math.PI * along);
+          const normalX = -Math.sin(leaf.angle);
+          const normalY = Math.cos(leaf.angle);
+          const x = leaf.x + Math.cos(leaf.angle) * leaf.length * along + normalX * leaf.width * across;
+          const y = leaf.y + Math.sin(leaf.angle) * leaf.length * along + normalY * leaf.width * across;
+          const z = leaf.z + 0.025 * Math.sin(Math.PI * along) + (random() - 0.5) * 0.015;
+          pushPoint(new THREE.Vector3(x, y, z), frontNormal, 1);
+        }
+
+        const pointGeometry = new THREE.BufferGeometry();
+        pointGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        pointGeometry.setAttribute("aNormal", new THREE.BufferAttribute(normals, 3));
+        pointGeometry.setAttribute("aRandom", new THREE.BufferAttribute(randomness, 1));
+        pointGeometry.setAttribute("aPart", new THREE.BufferAttribute(parts, 1));
+        pointGeometry.computeBoundingSphere();
+        geometry.dispose();
+        return { geometry: pointGeometry, minX, maxX };
+      }
+
+      const portraitVertexShader = `
+        attribute vec3 aNormal;
+        attribute float aRandom;
+        attribute float aPart;
+        uniform float uTime;
+        uniform float uAssemble;
+        uniform float uDpr;
+        uniform float uSize;
+        uniform float uRingRadius;
+        uniform float uShine;
+        uniform float uGlint;
+        uniform vec3 uRingCenter;
+        uniform vec3 uLight;
+        uniform vec2 uHead;
+        varying float vBrightness;
+        varying float vAlpha;
+        varying float vShine;
+        varying float vGlint;
+        varying float vPart;
+        void main() {
+          float variation = fract(sin(aRandom * 91.7) * 43758.5453);
+          float progress = clamp((uAssemble - aRandom * 0.42) / 0.58, 0.0, 1.0);
+          float eased = progress * progress * (3.0 - 2.0 * progress);
+          vec3 home = position;
+          vec3 normal = normalize(aNormal);
+          float head = smoothstep(-1.3, -0.6, home.y);
+          float turnY = uHead.x * (0.25 + 0.75 * head);
+          float cosY = cos(turnY);
+          float sinY = sin(turnY);
+          vec3 pivot = vec3(0.0, -1.0, 0.0);
+          vec3 relative = home - pivot;
+          home = vec3(cosY * relative.x + sinY * relative.z, relative.y, -sinY * relative.x + cosY * relative.z) + pivot;
+          normal = vec3(cosY * normal.x + sinY * normal.z, normal.y, -sinY * normal.x + cosY * normal.z);
+          float turnX = -uHead.y * head;
+          float cosX = cos(turnX);
+          float sinX = sin(turnX);
+          relative = home - pivot;
+          home = vec3(relative.x, cosX * relative.y - sinX * relative.z, sinX * relative.y + cosX * relative.z) + pivot;
+          normal = vec3(normal.x, cosX * normal.y - sinX * normal.z, sinX * normal.y + cosX * normal.z);
+          float breathing = sin(uTime * 1.4 + aRandom * 60.0) * 0.004;
+          home += normal * breathing;
+          float angle = aRandom * 6.28318530718;
+          vec3 start = uRingCenter + vec3(cos(angle) * uRingRadius, sin(angle) * uRingRadius, 0.9 + variation * 1.4);
+          vec3 arc = vec3(sin(aRandom * 40.0 + uTime * 0.3), cos(aRandom * 31.0), 1.1 + variation) * sin(eased * 3.14159265) * 0.32;
+          vec3 finalPosition = mix(start, home, eased) + arc;
+          vec3 toLight = uLight - finalPosition;
+          float light = max(dot(normalize(normal), normalize(toLight)), 0.0) / (1.0 + dot(toLight, toLight) * 0.32);
+          float key = max(dot(normalize(normal), normalize(vec3(-0.5, 0.6, 0.7))), 0.0);
+          vec3 viewNormal = normalize(mat3(viewMatrix) * normal);
+          float rim = pow(1.0 - abs(viewNormal.z), 3.0);
+          float brightness = 0.3 + key * 0.22 + light * 1.25 + rim * 0.14;
+          brightness *= mix(0.55, 1.0, smoothstep(-0.3, 0.25, viewNormal.z));
+          float leafPart = 1.0 - step(0.5, abs(aPart - 1.0));
+          float framePart = 1.0 - step(0.5, abs(aPart - 2.0));
+          float lensPart = 1.0 - step(0.5, abs(aPart - 3.0));
+          brightness *= 1.0 - leafPart * 0.1 - framePart * 0.22 - lensPart * 0.5;
+          float glint = (1.0 - smoothstep(0.0, 0.09, abs(home.x - uGlint))) * max(max(leafPart, framePart), lensPart);
+          float shine = exp(-pow(home.y - home.x * 0.5 - uShine, 2.0) * 4.0);
+          brightness += glint * 0.38 + shine * 0.52;
+          vec4 viewPosition = modelViewMatrix * vec4(finalPosition, 1.0);
+          gl_Position = projectionMatrix * viewPosition;
+          gl_PointSize = clamp(uSize * uDpr * (0.45 + variation * 1.3) * (1.0 + shine * 0.35) / -viewPosition.z, 1.0, 16.0);
+          vBrightness = brightness * (0.7 + variation * 0.5);
+          vAlpha = mix(0.2, 1.0, eased);
+          vShine = shine;
+          vGlint = glint;
+          vPart = aPart;
+        }
+      `;
+
+      const portraitFragmentShader = `
+        uniform vec3 uInk;
+        uniform vec3 uPaper;
+        uniform vec3 uTech;
+        varying float vBrightness;
+        varying float vAlpha;
+        varying float vShine;
+        varying float vGlint;
+        varying float vPart;
+        void main() {
+          float radius = length(gl_PointCoord - 0.5);
+          if (radius > 0.5) discard;
+          float alpha = exp(-16.0 * radius * radius) * vAlpha;
+          vec3 color = mix(uInk, uPaper, vShine * 0.55);
+          float lens = 1.0 - step(0.5, abs(vPart - 3.0));
+          float leaf = 1.0 - step(0.5, abs(vPart - 1.0));
+          color = mix(color, uTech, max(lens * 0.38, leaf * 0.28));
+          color = mix(color, uTech, vGlint * 0.62);
+          gl_FragColor = vec4(color * vBrightness, alpha);
+        }
+      `;
+
+      const dustVertexShader = `
+        attribute float aRandom;
+        uniform float uTime;
+        uniform float uDpr;
+        varying float vAlpha;
+        void main() {
+          vec3 point = position;
+          point.y = mod(point.y + 6.0 + uTime * (0.03 + aRandom * 0.05), 12.0) - 6.0;
+          point.x += sin(uTime * 0.2 + aRandom * 40.0) * 0.15;
+          vec4 viewPosition = modelViewMatrix * vec4(point, 1.0);
+          gl_Position = projectionMatrix * viewPosition;
+          gl_PointSize = 22.0 * uDpr * (0.5 + aRandom) / -viewPosition.z;
+          vAlpha = 0.1 + aRandom * 0.18;
+        }
+      `;
+
+      const dustFragmentShader = `
+        uniform vec3 uInk;
+        varying float vAlpha;
+        void main() {
+          float radius = length(gl_PointCoord - 0.5);
+          if (radius > 0.5) discard;
+          gl_FragColor = vec4(uInk, exp(-16.0 * radius * radius) * vAlpha);
+        }
+      `;
+
+      async function fetchModel() {
+        const response = await fetch(MODEL_URL, { mode: "cors" });
+        if (!response.ok) throw new Error(`Portrait download failed (${response.status}).`);
+        const total = Number(response.headers.get("content-length")) || 0;
+        if (!response.body) {
+          const buffer = await response.arrayBuffer();
+          setProgress(0.88, "BUILDING THE PORTRAIT");
+          return buffer;
+        }
+        const reader = response.body.getReader();
+        const chunks = [];
+        let received = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          received += value.byteLength;
+          const progress = total ? received / total : Math.min(0.84, received / 1500000);
+          setProgress(Math.min(progress * 0.82, 0.84), "GATHERING THE DOTS");
+        }
+        const bytes = new Uint8Array(received);
+        let offset = 0;
+        for (const chunk of chunks) {
+          bytes.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        return bytes.buffer;
+      }
+
+      function loadGltf(buffer) {
+        return new Promise((resolve, reject) => {
+          new GLTFLoader().parse(buffer, `${MODEL_URL.slice(0, MODEL_URL.lastIndexOf("/") + 1)}`, resolve, reject);
+        });
+      }
+
+      function addDust() {
+        const count = 650;
+        const positions = new Float32Array(count * 3);
+        const randomness = new Float32Array(count);
+        for (let index = 0; index < count; index += 1) {
+          positions[index * 3] = Math.random() * 18 - 9;
+          positions[index * 3 + 1] = Math.random() * 12 - 6;
+          positions[index * 3 + 2] = Math.random() * 8 - 6;
+          randomness[index] = Math.random();
+        }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute("aRandom", new THREE.BufferAttribute(randomness, 1));
+        dustMaterial = new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          uniforms: { uTime: { value: 0 }, uDpr: { value: renderer.getPixelRatio() }, uInk: { value: new THREE.Color("#c9d4b8") } },
+          vertexShader: dustVertexShader,
+          fragmentShader: dustFragmentShader
+        });
+        dustPoints = new THREE.Points(geometry, dustMaterial);
+        dustPoints.frustumCulled = false;
+        scene.add(dustPoints);
+      }
+
+      function addPortrait(gltf) {
+        const { geometry, minX, maxX } = createPortraitGeometry(gltf);
+        canvas.dataset.dotCount = String(geometry.getAttribute("position").count);
+        portraitMaterial = new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          uniforms: {
+            uTime: { value: 0 },
+            uAssemble: { value: reducedMotion ? 1 : 0 },
+            uDpr: { value: renderer.getPixelRatio() },
+            uSize: { value: 26 },
+            uRingRadius: { value: 1 },
+            uRingCenter: { value: ringCenter.clone() },
+            uShine: { value: 99 },
+            uGlint: { value: -9 },
+            uLight: { value: currentLight.clone() },
+            uHead: { value: new THREE.Vector2() },
+            uInk: { value: new THREE.Color("#c9d4b8") },
+            uPaper: { value: new THREE.Color("#f0e5c8") },
+            uTech: { value: new THREE.Color("#7fa8a3") }
+          },
+          vertexShader: portraitVertexShader,
+          fragmentShader: portraitFragmentShader
+        });
+        portraitPoints = new THREE.Points(geometry, portraitMaterial);
+        portraitPoints.frustumCulled = false;
+        scene.add(portraitPoints);
+        portraitMaterial.uniforms.uGlint.value = minX - 0.15;
+        portraitMaterial.userData.glintBounds = [minX - 0.15, maxX + 0.15];
+        resize();
+      }
+
+      function animate() {
+        if (!running || !renderer) return;
+        const delta = Math.min(clock.getDelta(), 0.05);
+        frameTime += delta;
+        const now = clock.elapsedTime;
+        const ease = (rate) => 1 - Math.exp(-delta * rate);
+        const idle = !pointerActive || now - lastPointerTime > 1.5;
+        if (idle) {
+          targetLight.set(1.9 * Math.sin(0.45 * now), 0.5 + 0.8 * Math.cos(0.33 * now), 2.6);
+          targetHead.set(0.35 * Math.sin(0.45 * now), 0.12 * Math.cos(0.33 * now));
+        }
+        const response = ease(idle ? 1.5 : 3);
+        currentLight.lerp(targetLight, ease(idle ? 1.5 : 5));
+        currentHead.lerp(targetHead, response);
+        if (portraitMaterial) {
+          const assemble = reducedMotion ? 1 : Math.min(1, frameTime / 2.6);
+          portraitMaterial.uniforms.uTime.value = reducedMotion ? 0 : now;
+          portraitMaterial.uniforms.uAssemble.value = assemble;
+          portraitMaterial.uniforms.uLight.value.copy(currentLight);
+          portraitMaterial.uniforms.uHead.value.copy(currentHead);
+          if (!reducedMotion && frameTime >= 2.34 && frameTime <= 4.54) {
+            const progress = (frameTime - 2.34) / 2.2;
+            portraitMaterial.uniforms.uShine.value = 2.8 - (1 - (1 - progress) * (1 - progress)) * 7.4;
+          } else {
+            portraitMaterial.uniforms.uShine.value = 99;
+          }
+          if (!reducedMotion && frameTime >= 4.6) {
+            const sweep = (frameTime - 4.6) % 4.2;
+            const [minX, maxX] = portraitMaterial.userData.glintBounds;
+            portraitMaterial.uniforms.uGlint.value = sweep < 0.9 ? minX + (maxX - minX) * (sweep / 0.9) : -9;
+          } else {
+            portraitMaterial.uniforms.uGlint.value = -9;
+          }
+          if (assemble > 0.55 && hero.dataset.phase !== "ready") hero.dataset.phase = "ready";
+        }
+        if (dustMaterial) dustMaterial.uniforms.uTime.value = reducedMotion ? 0 : now;
+        renderer.render(scene, camera);
+      }
+
+      function stop() {
+        window.platePortraitRequested = false;
+        if (renderer && running) renderer.setAnimationLoop(null);
+        running = false;
+      }
+
+      async function start() {
+        window.platePortraitRequested = true;
+        if (running) return;
+        if (loaded) {
+          clock.start();
+          running = true;
+          renderer.setAnimationLoop(animate);
+          return;
+        }
+        if (loading) return;
+        loading = true;
+        try {
+          createRenderer();
+          setProgress(0, "66,000 DOTS");
+          const buffer = await fetchModel();
+          setProgress(0.88, "FORMING THE PORTRAIT");
+          const gltf = await loadGltf(buffer);
+          addPortrait(gltf);
+          addDust();
+          setProgress(0.97, "A MOMENT, PLEASE");
+          await new Promise((resolve) => setTimeout(resolve, reducedMotion ? 0 : 240));
+          setProgress(1, "66,000 DOTS");
+          if (!reducedMotion) await new Promise((resolve) => setTimeout(resolve, 380));
+          loaded = true;
+          if (reducedMotion) hero.dataset.phase = "ready";
+          clock.start();
+          if (window.platePortraitRequested) {
+            running = true;
+            renderer.setAnimationLoop(animate);
+          }
+        } catch (error) {
+          showFailure(error);
+        } finally {
+          loading = false;
+        }
+      }
+
+      window.startPlatePortrait = start;
+      window.stopPlatePortrait = stop;
+      if (window.platePortraitRequested) start();
+    } catch (error) {
+      console.error("The interactive portrait could not initialize:", error);
+      const hero = document.getElementById("portraitHero");
+      if (hero) {
+        hero.dataset.phase = "error";
+        const loader = document.getElementById("portraitLoader");
+        loader.dataset.error = "true";
+        loader.setAttribute("aria-label", "Portrait could not load");
+        document.getElementById("portraitLoaderCount").textContent = "Could not load";
+        document.getElementById("portraitLoaderLabel").textContent = "Refresh to try again";
+      }
+    }
+  </script>
+</body>
+</html>
